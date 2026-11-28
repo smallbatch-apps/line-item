@@ -15,18 +15,19 @@ const (
 // Record is one model inference as sent over the wire. It must never carry
 // content: no prompts, code, commands or ticket text.
 type Record struct {
-	ID          string    `json:"id"`
-	SessionID   string    `json:"session_id"`
-	AgentID     string    `json:"agent_id,omitempty"`
-	AgentType   string    `json:"agent_type,omitempty"`
-	Skill       string    `json:"skill,omitempty"`
-	Repo        string    `json:"repo,omitempty"`
-	WorkItemKey string    `json:"work_item_key,omitempty"`
-	Model       string    `json:"model"`
-	Timestamp   time.Time `json:"timestamp"`
+	ID           string    `json:"id"`
+	SessionID    string    `json:"session_id"`
+	Agent        string    `json:"agent"`
+	SubagentID   string    `json:"subagent_id,omitempty"`
+	SubagentType string    `json:"subagent_type,omitempty"`
+	Skill        string    `json:"skill,omitempty"`
+	Repo         string    `json:"repo,omitempty"`
+	WorkItemKey  string    `json:"work_item_key,omitempty"`
+	Model        string    `json:"model"`
+	Timestamp    time.Time `json:"timestamp"`
 
 	// Main-session inferences are classified on the client; subagent
-	// inferences leave these empty and the server maps AgentType/Skill.
+	// inferences leave these empty and the server maps (Agent, SubagentType, Skill).
 	InputCategory  Category `json:"input_category,omitempty"`
 	OutputCategory Category `json:"output_category,omitempty"`
 

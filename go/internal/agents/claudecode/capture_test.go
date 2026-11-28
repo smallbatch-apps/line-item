@@ -1,4 +1,4 @@
-package capture
+package claudecode
 
 import (
 	"os"
@@ -78,7 +78,7 @@ func TestSession(t *testing.T) {
 	}
 
 	sub := got["msg_a1"]
-	if sub.AgentID != "a1" || sub.AgentType != "general-purpose" || sub.Skill != "code-review" {
+	if sub.Agent != Name || sub.SubagentID != "a1" || sub.SubagentType != "general-purpose" || sub.Skill != "code-review" {
 		t.Errorf("subagent labels wrong: %+v", sub)
 	}
 	if sub.InputCategory != "" || sub.OutputCategory != "" {

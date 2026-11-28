@@ -1,4 +1,4 @@
-package capture
+package claudecode
 
 import (
 	"encoding/json"
@@ -8,6 +8,9 @@ import (
 
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 )
+
+// Name identifies this agent on every record it produces.
+const Name = "claude-code"
 
 // Resolve returns the work item and repo for a row's cwd and branch.
 type Resolve func(dir, branch string) (workItem, repo string)
@@ -48,11 +51,11 @@ func scanSource(path string, src source, cursors Cursors, resolve Resolve) ([]re
 
 func subagentSource(path string) source {
 	base := strings.TrimSuffix(path, ".jsonl")
-	src := source{agentID: strings.TrimPrefix(filepath.Base(base), "agent-")}
+	src := source{subagentID: strings.TrimPrefix(filepath.Base(base), "agent-")}
 
 	var meta subagentMeta
 	if readJSON(base+".meta.json", &meta) == nil {
-		src.agentType = meta.AgentType
+		src.subagentType = meta.AgentType
 	}
 	var fork forkedSkill
 	if readJSON(base+".forked-skill.json", &fork) == nil {

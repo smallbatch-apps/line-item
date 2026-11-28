@@ -18,7 +18,7 @@ developer machine                    line-item server                 tracker
 └────────────────────┘  cost query  └──────────────────────┘
 ```
 
-- **Capture.** A Claude Code plugin runs on `Stop` and `SessionEnd` hooks. It reads the session transcript, including subagent transcripts, and emits one record per model call: token counts by type (input, output, cache writes, cache reads), model, repo, and work item. Records queue in a local outbox and are sent in the background.
+- **Capture.** A Claude Code plugin runs on `Stop` and `SessionEnd` hooks. It reads the session transcript, including subagent transcripts, and emits one record per model call: token counts by type (input, output, cache writes, cache reads), model, repo, and work item. Records queue in a local outbox and are sent in the background. Coding agents plug in as adapters, just as trackers do; Claude Code is the first.
 - **Attribution.** The work item comes from the branch name (`feature/ABC-123-login` → `ABC-123`), or from an explicit `line-item assign ABC-123`. The category is one of development, test execution, lint, code review, or planning. A call's input cost is attributed to what it is reading (for example, the output of a test run), and its output cost to what it does next.
 - **Pricing.** The server prices each record per token type against list prices at ingest, and stores the rates alongside the counts so every row is auditable.
 - **Write-back.** On every status transition, a tracker adapter posts a comment with the ticket's cost so far, broken down by category and model. The comments build a timeline of where in the ticket's lifecycle the cost accrued.

@@ -1,4 +1,4 @@
-package capture
+package claudecode
 
 import (
 	"bytes"
@@ -11,10 +11,10 @@ import (
 )
 
 type source struct {
-	main      bool
-	agentID   string
-	agentType string
-	skill     string
+	main         bool
+	subagentID   string
+	subagentType string
+	skill        string
 }
 
 type scanner struct {
@@ -129,8 +129,9 @@ func (s *scanner) assistant(r row) {
 		inf = &inference{rec: record.Record{
 			ID:            m.ID,
 			SessionID:     r.SessionID,
-			AgentID:       s.src.agentID,
-			AgentType:     s.src.agentType,
+			Agent:         Name,
+			SubagentID:    s.src.subagentID,
+			SubagentType:  s.src.subagentType,
 			Skill:         s.src.skill,
 			InputCategory: s.input,
 		}}

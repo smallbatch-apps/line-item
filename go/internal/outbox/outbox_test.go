@@ -6,7 +6,6 @@ import (
 	"os"
 	"testing"
 
-	"github.com/smallbatch-apps/line-item/go/internal/capture"
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 )
 
@@ -42,7 +41,7 @@ func TestAppendAndCursors(t *testing.T) {
 	if err != nil || len(c) != 0 {
 		t.Fatalf("fresh cursors = %v, %v", c, err)
 	}
-	if err := s.SaveCursors("s1", capture.Cursors{"/t.jsonl": 42}); err != nil {
+	if err := s.SaveCursors("s1", map[string]int64{"/t.jsonl": 42}); err != nil {
 		t.Fatal(err)
 	}
 	c, err = s.LoadCursors("s1")

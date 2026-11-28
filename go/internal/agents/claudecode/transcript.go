@@ -1,4 +1,4 @@
-package capture
+package claudecode
 
 import (
 	"encoding/json"

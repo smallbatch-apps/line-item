@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/smallbatch-apps/line-item/go/internal/capture"
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 )
 
@@ -52,8 +51,8 @@ func (s *Store) cursorPath(sessionID string) string {
 	return filepath.Join(s.dir, "cursors", sessionID+".json")
 }
 
-func (s *Store) LoadCursors(sessionID string) (capture.Cursors, error) {
-	c := capture.Cursors{}
+func (s *Store) LoadCursors(sessionID string) (map[string]int64, error) {
+	c := map[string]int64{}
 	data, err := os.ReadFile(s.cursorPath(sessionID))
 	if os.IsNotExist(err) {
 		return c, nil
@@ -64,7 +63,7 @@ func (s *Store) LoadCursors(sessionID string) (capture.Cursors, error) {
 	return c, json.Unmarshal(data, &c)
 }
 
-func (s *Store) SaveCursors(sessionID string, c capture.Cursors) error {
+func (s *Store) SaveCursors(sessionID string, c map[string]int64) error {
 	path := s.cursorPath(sessionID)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
