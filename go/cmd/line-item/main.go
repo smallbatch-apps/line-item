@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -16,7 +17,7 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/workitem"
 )
 
-const usage = "usage: line-item capture|session-start [--agent claude-code] < hook-payload.json"
+const usage = "usage: line-item capture [--agent claude-code] [--flush] | session-start [--agent claude-code] < hook-payload.json"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -59,8 +60,14 @@ func newResolver() (*workitem.Resolver, error) {
 }
 
 func runCapture(args []string, stdin io.Reader) error {
-	if err := parseAgent("capture", args); err != nil {
+	fs := flag.NewFlagSet("capture", flag.ContinueOnError)
+	agent := fs.String("agent", claudecode.Name, "agent whose session is being captured")
+	flush := fs.Bool("flush", false, "send unsent records to the server after capturing")
+	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if *agent != claudecode.Name {
+		return fmt.Errorf("unknown agent %q", *agent)
 	}
 	if os.Getenv("LINE_ITEM") == "off" {
 		return nil
@@ -79,7 +86,18 @@ func runCapture(args []string, stdin io.Reader) error {
 	resolve := func(dir, branch string) (string, string) {
 		return resolver.Resolve(dir, branch), namer.Name(dir)
 	}
-	return captureClaudeCode(stdin, store, resolve)
+	if err := captureClaudeCode(stdin, store, resolve); err != nil {
+		return err
+	}
+	if !*flush {
+		return nil
+	}
+	url, token := os.Getenv("LINE_ITEM_URL"), os.Getenv("LINE_ITEM_TOKEN")
+	if url == "" || token == "" {
+		return nil
+	}
+	_, err = store.Flush(context.Background(), url, token)
+	return err
 }
 
 // runSessionStart warns the user, without reaching the model, when the

@@ -45,6 +45,8 @@ type usage struct {
 		Ephemeral5m int64 `json:"ephemeral_5m_input_tokens"`
 		Ephemeral1h int64 `json:"ephemeral_1h_input_tokens"`
 	} `json:"cache_creation"`
+	Speed         string `json:"speed"`
+	InferenceGeo  string `json:"inference_geo"`
 	ServerToolUse struct {
 		WebSearchRequests int64 `json:"web_search_requests"`
 		WebFetchRequests  int64 `json:"web_fetch_requests"`

@@ -24,6 +24,8 @@ type Record struct {
 	Repo         string    `json:"repo,omitempty"`
 	WorkItemKey  string    `json:"work_item_key,omitempty"`
 	Model        string    `json:"model"`
+	Speed        string    `json:"speed,omitempty"`
+	InferenceGeo string    `json:"inference_geo,omitempty"`
 	Timestamp    time.Time `json:"timestamp"`
 
 	// Main-session inferences are classified on the client; subagent

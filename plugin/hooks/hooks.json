@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/line-item\" capture --agent claude-code",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/line-item\" capture --agent claude-code --flush",
             "async": true
           }
         ]

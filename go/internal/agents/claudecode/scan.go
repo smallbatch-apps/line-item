@@ -124,7 +124,7 @@ func (s *scanner) user(r row) {
 
 func (s *scanner) assistant(r row) {
 	var m assistantMessage
-	if json.Unmarshal(r.Message, &m) != nil || m.ID == "" {
+	if json.Unmarshal(r.Message, &m) != nil || m.ID == "" || m.Model == "<synthetic>" {
 		return
 	}
 	inf, ok := s.pending[m.ID]
@@ -168,6 +168,8 @@ func (s *scanner) assistant(r row) {
 	}
 
 	inf.rec.Model = m.Model
+	inf.rec.Speed = m.Usage.Speed
+	inf.rec.InferenceGeo = m.Usage.InferenceGeo
 	inf.rec.Timestamp = r.Timestamp
 	inf.rec.WorkItemKey, inf.rec.Repo = s.resolve(r.Cwd, r.GitBranch)
 	inf.rec.Usage = toUsage(m.Usage)

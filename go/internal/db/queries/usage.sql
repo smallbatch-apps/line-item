@@ -1,0 +1,68 @@
+-- name: PricesForModels :many
+SELECT model, tier, applies_above_prompt_tokens, input, output,
+       cache_write_5m, cache_write_1h, cache_read, web_search
+FROM model_prices
+WHERE model = ANY(@models::text[]);
+
+-- name: UpsertEvent :exec
+INSERT INTO usage_events (
+    org_id, id, user_id, session_id, agent, subagent_id, subagent_type, skill,
+    repo, work_item_key, model, speed, inference_geo, occurred_at, output_category,
+    input_tokens, output_tokens, cache_write_5m_tokens, cache_write_1h_tokens,
+    cache_read_tokens, web_search_requests, web_fetch_requests,
+    price_tier, rate_input, rate_output, rate_cache_write_5m, rate_cache_write_1h,
+    rate_cache_read, rate_web_search, output_cost, web_search_cost
+) VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
+    $16, $17, $18, $19, $20, $21, $22,
+    $23, $24, $25, $26, $27, $28, $29, $30, $31
+)
+ON CONFLICT (org_id, id) DO UPDATE SET
+    user_id = EXCLUDED.user_id,
+    session_id = EXCLUDED.session_id,
+    agent = EXCLUDED.agent,
+    subagent_id = EXCLUDED.subagent_id,
+    subagent_type = EXCLUDED.subagent_type,
+    skill = EXCLUDED.skill,
+    repo = EXCLUDED.repo,
+    work_item_key = EXCLUDED.work_item_key,
+    model = EXCLUDED.model,
+    speed = EXCLUDED.speed,
+    inference_geo = EXCLUDED.inference_geo,
+    occurred_at = EXCLUDED.occurred_at,
+    output_category = EXCLUDED.output_category,
+    input_tokens = EXCLUDED.input_tokens,
+    output_tokens = EXCLUDED.output_tokens,
+    cache_write_5m_tokens = EXCLUDED.cache_write_5m_tokens,
+    cache_write_1h_tokens = EXCLUDED.cache_write_1h_tokens,
+    cache_read_tokens = EXCLUDED.cache_read_tokens,
+    web_search_requests = EXCLUDED.web_search_requests,
+    web_fetch_requests = EXCLUDED.web_fetch_requests,
+    price_tier = EXCLUDED.price_tier,
+    rate_input = EXCLUDED.rate_input,
+    rate_output = EXCLUDED.rate_output,
+    rate_cache_write_5m = EXCLUDED.rate_cache_write_5m,
+    rate_cache_write_1h = EXCLUDED.rate_cache_write_1h,
+    rate_cache_read = EXCLUDED.rate_cache_read,
+    rate_web_search = EXCLUDED.rate_web_search,
+    output_cost = EXCLUDED.output_cost,
+    web_search_cost = EXCLUDED.web_search_cost,
+    received_at = now();
+
+-- name: DeleteShares :exec
+DELETE FROM usage_shares WHERE org_id = $1 AND event_id = $2;
+
+-- name: InsertShare :exec
+INSERT INTO usage_shares (
+    org_id, event_id, category, input_tokens, cache_write_5m_tokens,
+    cache_write_1h_tokens, cache_read_tokens, cost
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
+
+-- name: CostByCategory :many
+SELECT category, sum(cost)::bigint AS cost FROM (
+    SELECT s.category, s.cost FROM usage_shares s WHERE s.org_id = @org_id
+    UNION ALL
+    SELECT e.output_category, e.output_cost + e.web_search_cost FROM usage_events e WHERE e.org_id = @org_id
+) c
+GROUP BY category
+ORDER BY category;
