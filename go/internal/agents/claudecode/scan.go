@@ -27,16 +27,19 @@ type scanner struct {
 	skillIDs map[string]string
 	pending  map[string]*inference
 	order    []string
+	ledger   *ledger
 }
 
 type inference struct {
 	rec    record.Record
+	input  record.Category
 	output record.Category
 }
 
-func newScanner(src source, resolve Resolve) *scanner {
+func newScanner(src source, resolve Resolve, l *ledger) *scanner {
 	return &scanner{
 		src:      src,
+		ledger:   l,
 		resolve:  resolve,
 		input:    record.Development,
 		toolCats: map[string]record.Category{},
@@ -126,14 +129,13 @@ func (s *scanner) assistant(r row) {
 	}
 	inf, ok := s.pending[m.ID]
 	if !ok {
-		inf = &inference{rec: record.Record{
-			ID:            m.ID,
-			SessionID:     r.SessionID,
-			Agent:         Name,
-			SubagentID:    s.src.subagentID,
-			SubagentType:  s.src.subagentType,
-			Skill:         s.src.skill,
-			InputCategory: s.input,
+		inf = &inference{input: s.input, rec: record.Record{
+			ID:           m.ID,
+			SessionID:    r.SessionID,
+			Agent:        Name,
+			SubagentID:   s.src.subagentID,
+			SubagentType: s.src.subagentType,
+			Skill:        s.src.skill,
 		}}
 		if s.src.main {
 			inf.rec.Skill = s.skill
@@ -170,7 +172,7 @@ func (s *scanner) assistant(r row) {
 	inf.rec.WorkItemKey, inf.rec.Repo = s.resolve(r.Cwd, r.GitBranch)
 	inf.rec.Usage = toUsage(m.Usage)
 	if s.mode == "plan" {
-		inf.rec.InputCategory = record.Planning
+		inf.input = record.Planning
 	}
 }
 
@@ -179,13 +181,12 @@ func (s *scanner) records() []record.Record {
 	for _, id := range s.order {
 		inf := s.pending[id]
 		rec := inf.rec
-		switch {
-		case !s.src.main:
-			rec.InputCategory, rec.OutputCategory = "", ""
-		case rec.InputCategory == record.Planning:
-			rec.OutputCategory = record.Planning
-		default:
+		if s.src.main {
 			rec.OutputCategory = classify.Stronger(record.Development, inf.output)
+			if inf.input == record.Planning {
+				rec.OutputCategory = record.Planning
+			}
+			rec.InputShares = s.ledger.attribute(rec.Usage, inf.input, rec.OutputCategory)
 		}
 		out = append(out, rec)
 	}

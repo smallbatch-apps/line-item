@@ -3,6 +3,7 @@ package claudecode
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/smallbatch-apps/line-item/go/internal/record"
@@ -35,7 +36,7 @@ func byID(recs []record.Record) map[string]record.Record {
 
 func TestSession(t *testing.T) {
 	path := copyFixtures(t)
-	recs, err := Session(path, Cursors{}, resolveFixed)
+	recs, err := Session(path, State{}, resolveFixed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,30 +45,43 @@ func TestSession(t *testing.T) {
 	}
 	got := byID(recs)
 
+	dev, test := record.Development, record.TestExecution
 	cases := []struct {
-		id            string
-		input, output record.Category
-		outputTokens  int64
+		id     string
+		output record.Category
+		shares []record.Share
 	}{
-		{"msg_1", record.Development, record.TestExecution, 40},
-		{"msg_2", record.TestExecution, record.Development, 90},
-		{"msg_3", record.Development, record.Development, 30},
-		{"msg_4", record.Planning, record.Planning, 20},
+		{"msg_1", test, []record.Share{
+			{Category: dev, InputTokens: 3, CacheWrite1hTokens: 200, CacheReadTokens: 1000},
+		}},
+		{"msg_2", dev, []record.Share{
+			{Category: dev, InputTokens: 3, CacheReadTokens: 1200},
+			{Category: test, InputTokens: 4997},
+		}},
+		{"msg_3", dev, []record.Share{
+			{Category: dev, InputTokens: 50, CacheReadTokens: 1203},
+			{Category: test, CacheReadTokens: 4997},
+		}},
+		{"msg_4", record.Planning, []record.Share{
+			{Category: dev, CacheReadTokens: 1303},
+			{Category: record.Planning, InputTokens: 10},
+			{Category: test, CacheReadTokens: 4997},
+		}},
 	}
 	for _, c := range cases {
 		r := got[c.id]
-		if r.InputCategory != c.input || r.OutputCategory != c.output {
-			t.Errorf("%s: categories = %q/%q, want %q/%q", c.id, r.InputCategory, r.OutputCategory, c.input, c.output)
+		if r.OutputCategory != c.output {
+			t.Errorf("%s: output category = %q, want %q", c.id, r.OutputCategory, c.output)
 		}
-		if r.OutputTokens != c.outputTokens {
-			t.Errorf("%s: output tokens = %d, want %d (last row wins)", c.id, r.OutputTokens, c.outputTokens)
+		if !reflect.DeepEqual(r.InputShares, c.shares) {
+			t.Errorf("%s: shares = %+v, want %+v", c.id, r.InputShares, c.shares)
 		}
-		if r.WorkItemKey != "ABC-12" {
-			t.Errorf("%s: work item = %q", c.id, r.WorkItemKey)
+		if r.WorkItemKey != "ABC-12" || r.Repo != "github.com/acme/shop" {
+			t.Errorf("%s: work item/repo = %q/%q", c.id, r.WorkItemKey, r.Repo)
 		}
-		if r.Repo != "github.com/acme/shop" {
-			t.Errorf("%s: repo = %q", c.id, r.Repo)
-		}
+	}
+	if got["msg_1"].OutputTokens != 40 || got["msg_2"].OutputTokens != 90 {
+		t.Errorf("last row should win for output tokens")
 	}
 
 	if r := got["msg_1"]; r.CacheWrite1hTokens != 200 || r.CacheWrite5mTokens != 0 || r.CacheReadTokens != 1000 {
@@ -81,7 +95,7 @@ func TestSession(t *testing.T) {
 	if sub.Agent != Name || sub.SubagentID != "a1" || sub.SubagentType != "general-purpose" || sub.Skill != "code-review" {
 		t.Errorf("subagent labels wrong: %+v", sub)
 	}
-	if sub.InputCategory != "" || sub.OutputCategory != "" {
+	if sub.InputShares != nil || sub.OutputCategory != "" {
 		t.Errorf("subagent should leave categories to the server: %+v", sub)
 	}
 	if sub.OutputTokens != 300 || sub.Model != "claude-haiku-5-5" {
@@ -91,12 +105,12 @@ func TestSession(t *testing.T) {
 
 func TestSessionCursorOnlyReadsNewCompleteLines(t *testing.T) {
 	path := copyFixtures(t)
-	cursors := Cursors{}
-	if _, err := Session(path, cursors, resolveFixed); err != nil {
+	state := State{}
+	if _, err := Session(path, state, resolveFixed); err != nil {
 		t.Fatal(err)
 	}
 
-	recs, err := Session(path, cursors, resolveFixed)
+	recs, err := Session(path, state, resolveFixed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,15 +123,23 @@ func TestSessionCursorOnlyReadsNewCompleteLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.WriteString(`{"type":"user","permissionMode":"default","sessionId":"s1","message":{"content":"next"}}` + "\n")
-	f.WriteString(`{"type":"assistant","sessionId":"s1","message":{"id":"msg_5","model":"m","content":[],"usage":{"output_tokens":7}}}` + "\n")
+	f.WriteString(`{"type":"assistant","sessionId":"s1","message":{"id":"msg_5","model":"m","content":[],"usage":{"output_tokens":7,"cache_read_input_tokens":6310}}}` + "\n")
 	f.WriteString(`{"type":"assistant","sessionId":"s1","message":{"id":"msg_6"`)
 	f.Close()
 
-	recs, err = Session(path, cursors, resolveFixed)
+	recs, err = Session(path, state, resolveFixed)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(recs) != 1 || recs[0].ID != "msg_5" {
 		t.Fatalf("want only msg_5, got %+v", recs)
+	}
+	want := []record.Share{
+		{Category: record.Development, CacheReadTokens: 1303},
+		{Category: record.Planning, CacheReadTokens: 10},
+		{Category: record.TestExecution, CacheReadTokens: 4997},
+	}
+	if !reflect.DeepEqual(recs[0].InputShares, want) {
+		t.Errorf("ledger not carried across runs: shares = %+v", recs[0].InputShares)
 	}
 }

@@ -46,29 +46,29 @@ func (s *Store) Append(recs []record.Record) error {
 	return nil
 }
 
-// Cursors are stored per session so parallel sessions never write the same file.
-func (s *Store) cursorPath(sessionID string) string {
-	return filepath.Join(s.dir, "cursors", sessionID+".json")
+// Capture state is stored per session so parallel sessions never write the
+// same file. Its shape belongs to the agent adapter.
+func (s *Store) statePath(sessionID string) string {
+	return filepath.Join(s.dir, "state", sessionID+".json")
 }
 
-func (s *Store) LoadCursors(sessionID string) (map[string]int64, error) {
-	c := map[string]int64{}
-	data, err := os.ReadFile(s.cursorPath(sessionID))
+func (s *Store) LoadState(sessionID string, v any) error {
+	data, err := os.ReadFile(s.statePath(sessionID))
 	if os.IsNotExist(err) {
-		return c, nil
+		return nil
 	}
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return c, json.Unmarshal(data, &c)
+	return json.Unmarshal(data, v)
 }
 
-func (s *Store) SaveCursors(sessionID string, c map[string]int64) error {
-	path := s.cursorPath(sessionID)
+func (s *Store) SaveState(sessionID string, v any) error {
+	path := s.statePath(sessionID)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
-	data, err := json.Marshal(c)
+	data, err := json.Marshal(v)
 	if err != nil {
 		return err
 	}

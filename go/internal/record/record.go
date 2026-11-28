@@ -28,10 +28,21 @@ type Record struct {
 
 	// Main-session inferences are classified on the client; subagent
 	// inferences leave these empty and the server maps (Agent, SubagentType, Skill).
-	InputCategory  Category `json:"input_category,omitempty"`
+	// InputShares split the input-side tokens by what the context is made of
+	// and sum to the Usage input-side fields; output tokens and server tool
+	// requests belong to OutputCategory.
+	InputShares    []Share  `json:"input_shares,omitempty"`
 	OutputCategory Category `json:"output_category,omitempty"`
 
 	Usage
+}
+
+type Share struct {
+	Category           Category `json:"category"`
+	InputTokens        int64    `json:"input_tokens"`
+	CacheWrite5mTokens int64    `json:"cache_write_5m_tokens"`
+	CacheWrite1hTokens int64    `json:"cache_write_1h_tokens"`
+	CacheReadTokens    int64    `json:"cache_read_tokens"`
 }
 
 type Usage struct {

@@ -1,6 +1,9 @@
 package workitem
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestResolve(t *testing.T) {
 	r, err := NewResolver("")
@@ -32,5 +35,20 @@ func TestCustomPattern(t *testing.T) {
 	r.gitConfig = func(_, _ string) string { return "" }
 	if got := r.Resolve("/repo", "feature/1223-thing"); got != "1223" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestUnassignedNotice(t *testing.T) {
+	r, _ := NewResolver("")
+	r.gitConfig = func(_, _ string) string { return "" }
+	if got := r.UnassignedNotice("/repo", "feature/ABC-12-login"); got != "" {
+		t.Errorf("assigned branch got notice %q", got)
+	}
+	if got := r.UnassignedNotice("/repo", ""); got != "" {
+		t.Errorf("no branch got notice %q", got)
+	}
+	got := r.UnassignedNotice("/repo", "spike/foo")
+	if !strings.Contains(got, `"spike/foo"`) || !strings.Contains(got, "branch.spike/foo.lineitem") {
+		t.Errorf("unassigned notice = %q", got)
 	}
 }

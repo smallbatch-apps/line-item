@@ -15,15 +15,20 @@ const Name = "claude-code"
 // Resolve returns the work item and repo for a row's cwd and branch.
 type Resolve func(dir, branch string) (workItem, repo string)
 
-// Cursors maps each transcript file to the byte offset already captured.
-type Cursors map[string]int64
+// State is what capture remembers between runs, per transcript file.
+type State map[string]*FileState
+
+type FileState struct {
+	Offset int64  `json:"offset"`
+	Ledger ledger `json:"ledger"`
+}
 
 // Session captures new inferences from a session's main transcript and every
-// subagent transcript beside it, advancing cursors in place.
-func Session(transcriptPath string, cursors Cursors, resolve Resolve) ([]record.Record, error) {
+// subagent transcript beside it, advancing state in place.
+func Session(transcriptPath string, state State, resolve Resolve) ([]record.Record, error) {
 	var out []record.Record
 
-	recs, err := scanSource(transcriptPath, source{main: true}, cursors, resolve)
+	recs, err := scanSource(transcriptPath, source{main: true}, state, resolve)
 	if err != nil {
 		return nil, err
 	}
@@ -31,7 +36,7 @@ func Session(transcriptPath string, cursors Cursors, resolve Resolve) ([]record.
 
 	subagents, _ := filepath.Glob(filepath.Join(strings.TrimSuffix(transcriptPath, ".jsonl"), "subagents", "agent-*.jsonl"))
 	for _, path := range subagents {
-		recs, err := scanSource(path, subagentSource(path), cursors, resolve)
+		recs, err := scanSource(path, subagentSource(path), state, resolve)
 		if err != nil {
 			return nil, err
 		}
@@ -40,12 +45,17 @@ func Session(transcriptPath string, cursors Cursors, resolve Resolve) ([]record.
 	return out, nil
 }
 
-func scanSource(path string, src source, cursors Cursors, resolve Resolve) ([]record.Record, error) {
-	recs, offset, err := scanFile(path, cursors[path], newScanner(src, resolve))
+func scanSource(path string, src source, state State, resolve Resolve) ([]record.Record, error) {
+	fs := state[path]
+	if fs == nil {
+		fs = &FileState{}
+		state[path] = fs
+	}
+	recs, offset, err := scanFile(path, fs.Offset, newScanner(src, resolve, &fs.Ledger))
 	if err != nil {
 		return nil, err
 	}
-	cursors[path] = offset
+	fs.Offset = offset
 	return recs, nil
 }
 

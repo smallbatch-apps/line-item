@@ -9,7 +9,7 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 )
 
-func TestAppendAndCursors(t *testing.T) {
+func TestAppendAndState(t *testing.T) {
 	s := New(t.TempDir())
 
 	if err := s.Append([]record.Record{{ID: "a"}, {ID: "b"}}); err != nil {
@@ -37,15 +37,14 @@ func TestAppendAndCursors(t *testing.T) {
 		t.Fatalf("outbox ids = %v", ids)
 	}
 
-	c, err := s.LoadCursors("s1")
-	if err != nil || len(c) != 0 {
-		t.Fatalf("fresh cursors = %v, %v", c, err)
+	c := map[string]int64{}
+	if err := s.LoadState("s1", &c); err != nil || len(c) != 0 {
+		t.Fatalf("fresh state = %v, %v", c, err)
 	}
-	if err := s.SaveCursors("s1", map[string]int64{"/t.jsonl": 42}); err != nil {
+	if err := s.SaveState("s1", map[string]int64{"/t.jsonl": 42}); err != nil {
 		t.Fatal(err)
 	}
-	c, err = s.LoadCursors("s1")
-	if err != nil || c["/t.jsonl"] != 42 {
-		t.Fatalf("loaded cursors = %v, %v", c, err)
+	if err := s.LoadState("s1", &c); err != nil || c["/t.jsonl"] != 42 {
+		t.Fatalf("loaded state = %v, %v", c, err)
 	}
 }

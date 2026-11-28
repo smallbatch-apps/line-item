@@ -16,7 +16,7 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/workitem"
 )
 
-const usage = "usage: line-item capture [--agent claude-code] < hook-payload.json"
+const usage = "usage: line-item capture|session-start [--agent claude-code] < hook-payload.json"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -27,6 +27,8 @@ func main() {
 	switch os.Args[1] {
 	case "capture":
 		err = runCapture(os.Args[2:], os.Stdin)
+	case "session-start":
+		err = runSessionStart(os.Args[2:], os.Stdin, os.Stdout)
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -36,10 +38,28 @@ func main() {
 	}
 }
 
-func runCapture(args []string, stdin io.Reader) error {
-	fs := flag.NewFlagSet("capture", flag.ContinueOnError)
-	agent := fs.String("agent", claudecode.Name, "agent whose session is being captured")
+func parseAgent(name string, args []string) error {
+	fs := flag.NewFlagSet(name, flag.ContinueOnError)
+	agent := fs.String("agent", claudecode.Name, "agent whose session this hook belongs to")
 	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *agent != claudecode.Name {
+		return fmt.Errorf("unknown agent %q", *agent)
+	}
+	return nil
+}
+
+func newResolver() (*workitem.Resolver, error) {
+	r, err := workitem.NewResolver(os.Getenv("LINE_ITEM_BRANCH_PATTERN"))
+	if err != nil {
+		return nil, fmt.Errorf("LINE_ITEM_BRANCH_PATTERN: %w", err)
+	}
+	return r, nil
+}
+
+func runCapture(args []string, stdin io.Reader) error {
+	if err := parseAgent("capture", args); err != nil {
 		return err
 	}
 	if os.Getenv("LINE_ITEM") == "off" {
@@ -51,26 +71,47 @@ func runCapture(args []string, stdin io.Reader) error {
 		return err
 	}
 	store := outbox.New(dir)
-	resolver, err := workitem.NewResolver(os.Getenv("LINE_ITEM_BRANCH_PATTERN"))
+	resolver, err := newResolver()
 	if err != nil {
-		return fmt.Errorf("LINE_ITEM_BRANCH_PATTERN: %w", err)
+		return err
 	}
 	namer := repo.NewNamer()
 	resolve := func(dir, branch string) (string, string) {
 		return resolver.Resolve(dir, branch), namer.Name(dir)
 	}
+	return captureClaudeCode(stdin, store, resolve)
+}
 
-	switch *agent {
-	case claudecode.Name:
-		return captureClaudeCode(stdin, store, resolve)
-	default:
-		return fmt.Errorf("unknown agent %q", *agent)
+// runSessionStart warns the user, without reaching the model, when the
+// branch has no work item.
+func runSessionStart(args []string, stdin io.Reader, stdout io.Writer) error {
+	if err := parseAgent("session-start", args); err != nil {
+		return err
 	}
+	if os.Getenv("LINE_ITEM") == "off" {
+		return nil
+	}
+	var p claudeCodeHook
+	if err := json.NewDecoder(stdin).Decode(&p); err != nil {
+		return fmt.Errorf("reading hook payload: %w", err)
+	}
+	resolver, err := newResolver()
+	if err != nil {
+		return err
+	}
+	msg := resolver.UnassignedNotice(p.Cwd, workitem.CurrentBranch(p.Cwd))
+	if msg == "" {
+		return nil
+	}
+	enc := json.NewEncoder(stdout)
+	enc.SetEscapeHTML(false)
+	return enc.Encode(map[string]string{"systemMessage": msg})
 }
 
 type claudeCodeHook struct {
 	SessionID      string `json:"session_id"`
 	TranscriptPath string `json:"transcript_path"`
+	Cwd            string `json:"cwd"`
 }
 
 func captureClaudeCode(stdin io.Reader, store *outbox.Store, resolve claudecode.Resolve) error {
@@ -81,24 +122,24 @@ func captureClaudeCode(stdin io.Reader, store *outbox.Store, resolve claudecode.
 	if p.SessionID == "" || p.TranscriptPath == "" {
 		return errors.New("hook payload missing session_id or transcript_path")
 	}
-	cursors, err := store.LoadCursors(p.SessionID)
+	state := claudecode.State{}
+	if err := store.LoadState(p.SessionID, &state); err != nil {
+		return err
+	}
+	recs, err := claudecode.Session(p.TranscriptPath, state, resolve)
 	if err != nil {
 		return err
 	}
-	recs, err := claudecode.Session(p.TranscriptPath, cursors, resolve)
-	if err != nil {
-		return err
-	}
-	return save(store, p.SessionID, recs, cursors)
+	return save(store, p.SessionID, recs, state)
 }
 
-// Outbox before cursors: a crash in between re-sends records, which the
+// Outbox before state: a crash in between re-sends records, which the
 // server's upsert on the record ID makes harmless.
-func save(store *outbox.Store, sessionID string, recs []record.Record, cursors map[string]int64) error {
+func save(store *outbox.Store, sessionID string, recs []record.Record, state any) error {
 	if err := store.Append(recs); err != nil {
 		return err
 	}
-	return store.SaveCursors(sessionID, cursors)
+	return store.SaveState(sessionID, state)
 }
 
 func stateDir() (string, error) {
