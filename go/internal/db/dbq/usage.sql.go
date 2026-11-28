@@ -257,3 +257,124 @@ func (q *Queries) UpsertEvent(ctx context.Context, arg UpsertEventParams) error 
 	)
 	return err
 }
+
+const workItemCostByCategory = `-- name: WorkItemCostByCategory :many
+SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = $1 AND e.work_item_key = $2
+    UNION ALL
+    SELECT e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = $2
+) c
+GROUP BY category
+ORDER BY cost DESC NULLS LAST
+`
+
+type WorkItemCostByCategoryParams struct {
+	OrgID       pgtype.UUID
+	WorkItemKey string
+}
+
+type WorkItemCostByCategoryRow struct {
+	Category string
+	Cost     int64
+}
+
+func (q *Queries) WorkItemCostByCategory(ctx context.Context, arg WorkItemCostByCategoryParams) ([]WorkItemCostByCategoryRow, error) {
+	rows, err := q.db.Query(ctx, workItemCostByCategory, arg.OrgID, arg.WorkItemKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemCostByCategoryRow
+	for rows.Next() {
+		var i WorkItemCostByCategoryRow
+		if err := rows.Scan(&i.Category, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemCostByModel = `-- name: WorkItemCostByModel :many
+SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.model, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = $1 AND e.work_item_key = $2
+    UNION ALL
+    SELECT e.model, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = $2
+) c
+GROUP BY model
+ORDER BY cost DESC NULLS LAST
+`
+
+type WorkItemCostByModelParams struct {
+	OrgID       pgtype.UUID
+	WorkItemKey string
+}
+
+type WorkItemCostByModelRow struct {
+	Model string
+	Cost  int64
+}
+
+func (q *Queries) WorkItemCostByModel(ctx context.Context, arg WorkItemCostByModelParams) ([]WorkItemCostByModelRow, error) {
+	rows, err := q.db.Query(ctx, workItemCostByModel, arg.OrgID, arg.WorkItemKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemCostByModelRow
+	for rows.Next() {
+		var i WorkItemCostByModelRow
+		if err := rows.Scan(&i.Model, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemTotals = `-- name: WorkItemTotals :one
+SELECT count(*)::bigint AS calls,
+       count(*) FILTER (WHERE rate_input IS NULL)::bigint AS unpriced_calls,
+       min(occurred_at)::timestamptz AS first_seen,
+       max(occurred_at)::timestamptz AS last_seen
+FROM usage_events
+WHERE org_id = $1 AND work_item_key = $2
+`
+
+type WorkItemTotalsParams struct {
+	OrgID       pgtype.UUID
+	WorkItemKey string
+}
+
+type WorkItemTotalsRow struct {
+	Calls         int64
+	UnpricedCalls int64
+	FirstSeen     pgtype.Timestamptz
+	LastSeen      pgtype.Timestamptz
+}
+
+func (q *Queries) WorkItemTotals(ctx context.Context, arg WorkItemTotalsParams) (WorkItemTotalsRow, error) {
+	row := q.db.QueryRow(ctx, workItemTotals, arg.OrgID, arg.WorkItemKey)
+	var i WorkItemTotalsRow
+	err := row.Scan(
+		&i.Calls,
+		&i.UnpricedCalls,
+		&i.FirstSeen,
+		&i.LastSeen,
+	)
+	return i, err
+}

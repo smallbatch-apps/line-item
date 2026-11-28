@@ -32,6 +32,8 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
 	mux.Handle("POST /v1/records", s.authed(s.postRecords))
+	mux.Handle("GET /v1/me", s.authed(s.getMe))
+	mux.Handle("GET /v1/work-items/{key}/cost", s.authed(s.getWorkItemCost))
 	return mux
 }
 
@@ -99,8 +101,7 @@ func (s *Server) postRecords(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]int{"accepted": len(body.Records)})
+	writeJSON(w, map[string]int{"accepted": len(body.Records)})
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {

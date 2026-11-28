@@ -34,12 +34,7 @@ func (r *Resolver) Resolve(dir, branch string) string {
 	if key, ok := r.cache[dir+"\x00"+branch]; ok {
 		return key
 	}
-	key := r.gitConfig(dir, "branch."+branch+".lineitem")
-	if key == "" {
-		if m := r.pattern.FindStringSubmatch(branch); m != nil {
-			key = m[len(m)-1]
-		}
-	}
+	key, _ := r.Explain(dir, branch)
 	r.cache[dir+"\x00"+branch] = key
 	return key
 }

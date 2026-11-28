@@ -99,3 +99,28 @@ func (s *Store) saveSentOffset(n int64) error {
 	}
 	return os.Rename(tmp, s.sentPath())
 }
+
+// Pending counts records not yet accepted by the server, and returns when the
+// last batch was (zero if never).
+func (s *Store) Pending() (int, time.Time, error) {
+	var last time.Time
+	if info, err := os.Stat(s.sentPath()); err == nil {
+		last = info.ModTime()
+	}
+	f, err := os.Open(s.OutboxPath())
+	if os.IsNotExist(err) {
+		return 0, last, nil
+	}
+	if err != nil {
+		return 0, last, err
+	}
+	defer f.Close()
+	if _, err := f.Seek(s.sentOffset(), io.SeekStart); err != nil {
+		return 0, last, err
+	}
+	data, err := io.ReadAll(f)
+	if err != nil {
+		return 0, last, err
+	}
+	return bytes.Count(data, []byte{'\n'}), last, nil
+}

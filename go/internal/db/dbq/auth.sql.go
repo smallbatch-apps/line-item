@@ -28,3 +28,35 @@ func (q *Queries) TokenOwner(ctx context.Context, tokenHash []byte) (TokenOwnerR
 	err := row.Scan(&i.OrgID, &i.UserID)
 	return i, err
 }
+
+const whoami = `-- name: Whoami :one
+SELECT o.slug AS org_slug, o.name AS org_name, u.name AS user_name, m.role
+FROM orgs o
+JOIN org_members m ON m.org_id = o.id
+JOIN users u ON u.id = m.user_id
+WHERE o.id = $1 AND u.id = $2
+`
+
+type WhoamiParams struct {
+	OrgID  pgtype.UUID
+	UserID pgtype.UUID
+}
+
+type WhoamiRow struct {
+	OrgSlug  string
+	OrgName  string
+	UserName string
+	Role     string
+}
+
+func (q *Queries) Whoami(ctx context.Context, arg WhoamiParams) (WhoamiRow, error) {
+	row := q.db.QueryRow(ctx, whoami, arg.OrgID, arg.UserID)
+	var i WhoamiRow
+	err := row.Scan(
+		&i.OrgSlug,
+		&i.OrgName,
+		&i.UserName,
+		&i.Role,
+	)
+	return i, err
+}

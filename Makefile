@@ -1,10 +1,15 @@
-.PHONY: test build db migrate serve image
+.PHONY: test build install db migrate serve image
+
+VERSION := $(shell sed -n 's/.*"version": "\(.*\)".*/\1/p' plugin/.claude-plugin/plugin.json)
 
 test:
 	cd go && go vet ./... && go test ./...
 
 build:
-	cd go && go build -o ../plugin/bin/line-item ./cmd/line-item
+	cd go && go build -ldflags "-X main.version=$(VERSION)" -o ../plugin/bin/line-item ./cmd/line-item
+
+install: build
+	mkdir -p $(HOME)/.local/bin && cp plugin/bin/line-item $(HOME)/.local/bin/line-item
 
 DATABASE_URL ?= postgres://lineitem:lineitem@localhost:5433/lineitem?sslmode=disable
 export DATABASE_URL

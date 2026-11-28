@@ -9,15 +9,11 @@ import (
 // CurrentBranch returns the checked-out branch in dir, or "" when dir is not
 // a git checkout or HEAD is detached.
 func CurrentBranch(dir string) string {
-	out, err := exec.Command("git", "-C", dir, "rev-parse", "--abbrev-ref", "HEAD").Output()
+	out, err := exec.Command("git", "-C", dir, "symbolic-ref", "--quiet", "--short", "HEAD").Output()
 	if err != nil {
 		return ""
 	}
-	branch := strings.TrimSpace(string(out))
-	if branch == "HEAD" {
-		return ""
-	}
-	return branch
+	return strings.TrimSpace(string(out))
 }
 
 // UnassignedNotice is the message shown at session start, or "" when the

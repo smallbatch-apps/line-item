@@ -66,3 +66,37 @@ SELECT category, sum(cost)::bigint AS cost FROM (
 ) c
 GROUP BY category
 ORDER BY category;
+
+-- name: WorkItemTotals :one
+SELECT count(*)::bigint AS calls,
+       count(*) FILTER (WHERE rate_input IS NULL)::bigint AS unpriced_calls,
+       min(occurred_at)::timestamptz AS first_seen,
+       max(occurred_at)::timestamptz AS last_seen
+FROM usage_events
+WHERE org_id = $1 AND work_item_key = $2;
+
+-- name: WorkItemCostByCategory :many
+SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    UNION ALL
+    SELECT e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+) c
+GROUP BY category
+ORDER BY cost DESC NULLS LAST;
+
+-- name: WorkItemCostByModel :many
+SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.model, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    UNION ALL
+    SELECT e.model, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+) c
+GROUP BY model
+ORDER BY cost DESC NULLS LAST;
