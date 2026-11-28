@@ -1,0 +1,3 @@
+plugin/bin/
+.DS_Store
+.claude/settings.local.json

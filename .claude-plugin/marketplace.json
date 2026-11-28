@@ -1,0 +1,14 @@
+{
+  "name": "line-item",
+  "description": "line-item: Claude Code cost attribution.",
+  "owner": {
+    "name": "smallbatch-apps"
+  },
+  "plugins": [
+    {
+      "name": "line-item",
+      "source": "./plugin",
+      "description": "Attributes Claude Code token cost to work items and cost categories."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "line-item",
+  "version": "0.1.0",
+  "description": "Attributes Claude Code token cost to work items and cost categories.",
+  "author": {
+    "name": "smallbatch-apps"
+  }
+}
