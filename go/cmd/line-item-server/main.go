@@ -9,10 +9,12 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/smallbatch-apps/line-item/go/internal/db"
+	"github.com/smallbatch-apps/line-item/go/internal/oauth"
 	"github.com/smallbatch-apps/line-item/go/internal/server"
 )
 
@@ -68,6 +70,20 @@ func seed(ctx context.Context, url string, args []string) error {
 	return nil
 }
 
+// configFromEnv reads the web app's public URL and whichever OAuth providers
+// have credentials. A provider without credentials is simply not offered.
+func configFromEnv() server.Config {
+	app := strings.TrimSuffix(os.Getenv("APP_URL"), "/")
+	providers := map[string]*oauth.Provider{}
+	if id, secret := os.Getenv("GITHUB_CLIENT_ID"), os.Getenv("GITHUB_CLIENT_SECRET"); id != "" && secret != "" {
+		providers["github"] = oauth.GitHub(id, secret, app+"/api/auth/github/callback")
+	}
+	if id, secret := os.Getenv("GOOGLE_CLIENT_ID"), os.Getenv("GOOGLE_CLIENT_SECRET"); id != "" && secret != "" {
+		providers["google"] = oauth.Google(id, secret, app+"/api/auth/google/callback")
+	}
+	return server.Config{AppURL: app, Providers: providers}
+}
+
 func serve(ctx context.Context, url string) error {
 	pool, err := db.Open(ctx, url)
 	if err != nil {
@@ -81,7 +97,7 @@ func serve(ctx context.Context, url string) error {
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           server.New(pool).Handler(),
+		Handler:           server.New(pool, configFromEnv()).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {

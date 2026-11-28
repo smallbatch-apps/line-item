@@ -16,6 +16,28 @@ type ApiToken struct {
 	CreatedAt  pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
 	RevokedAt  pgtype.Timestamptz
+	Label      string
+}
+
+type DeviceCode struct {
+	DeviceCodeHash []byte
+	UserCode       string
+	ClientName     string
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	ApprovedBy     pgtype.UUID
+	ConsumedAt     pgtype.Timestamptz
+}
+
+type Invite struct {
+	ID        pgtype.UUID
+	TokenHash []byte
+	OrgID     pgtype.UUID
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
+	UsedBy    pgtype.UUID
 }
 
 type ModelPrice struct {
@@ -43,6 +65,13 @@ type OrgMember struct {
 	UserID    pgtype.UUID
 	Role      string
 	CreatedAt pgtype.Timestamptz
+}
+
+type Session struct {
+	TokenHash []byte
+	UserID    pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
 }
 
 type UsageEvent struct {
@@ -95,4 +124,14 @@ type User struct {
 	ID        pgtype.UUID
 	Name      string
 	CreatedAt pgtype.Timestamptz
+	Email     string
+	AvatarUrl string
+}
+
+type UserIdentity struct {
+	Provider       string
+	ProviderUserID string
+	UserID         pgtype.UUID
+	Email          string
+	CreatedAt      pgtype.Timestamptz
 }

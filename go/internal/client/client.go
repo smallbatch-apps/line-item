@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	ErrNotConfigured = errors.New("no server configured: set LINE_ITEM_URL and LINE_ITEM_TOKEN")
+	ErrNotConfigured = errors.New("not signed in: run line-item login")
 	ErrUnauthorized  = errors.New("the server rejected the token")
 )
 

@@ -100,3 +100,17 @@ SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
 ) c
 GROUP BY model
 ORDER BY cost DESC NULLS LAST;
+
+-- name: OrgWorkItems :many
+WITH ev AS (
+    SELECT e.work_item_key, e.occurred_at,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = $1
+)
+SELECT work_item_key, count(*)::bigint AS calls, sum(cost)::bigint AS cost, max(occurred_at)::timestamptz AS last_seen
+FROM ev
+GROUP BY work_item_key
+ORDER BY last_seen DESC
+LIMIT 200;

@@ -11,6 +11,7 @@ import (
 var version = "dev"
 
 const usage = `usage:
+  line-item login [--server URL]   sign in through the browser
   line-item status                 check setup for this repo and branch
   line-item assign <KEY>|--clear   assign the current branch to a work item
   line-item mcp                    run the MCP server (started by Claude Code)
@@ -33,6 +34,8 @@ func main() {
 		err = runMCP(context.Background())
 	case "assign":
 		err = runAssign(args, os.Stdout)
+	case "login":
+		err = runLogin(context.Background(), args, os.Stdout)
 	case "status":
 		err = runStatus(context.Background(), os.Stdout)
 	case "-h", "--help", "help":

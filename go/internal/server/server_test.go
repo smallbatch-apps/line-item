@@ -37,7 +37,8 @@ var want = map[string]int64{
 }
 
 // ingested seeds a fresh org and posts testRecords once.
-func ingested(t *testing.T) (*pgxpool.Pool, string, string, string) {
+// testDB migrates and opens the local database, skipping when there isn't one.
+func testDB(t *testing.T) *pgxpool.Pool {
 	t.Helper()
 	url := os.Getenv("DATABASE_URL")
 	if url == "" {
@@ -52,6 +53,13 @@ func ingested(t *testing.T) (*pgxpool.Pool, string, string, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	return pool
+}
+
+func ingested(t *testing.T) (*pgxpool.Pool, string, string, string) {
+	t.Helper()
+	pool := testDB(t)
+	ctx := context.Background()
 
 	suffix := make([]byte, 4)
 	rand.Read(suffix)
@@ -60,7 +68,7 @@ func ingested(t *testing.T) (*pgxpool.Pool, string, string, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(New(pool).Handler())
+	srv := httptest.NewServer(New(pool, Config{AppURL: "http://app.test"}).Handler())
 	t.Cleanup(srv.Close)
 
 	if code := post(t, srv.URL, token, testRecords()); code != http.StatusOK {

@@ -86,7 +86,7 @@ func runStatus(ctx context.Context, out io.Writer) error {
 	} else if me, err := c.Me(ctx); err != nil {
 		fmt.Fprintf(w, "server\t%s: %v\n", cfg.URL, err)
 	} else {
-		fmt.Fprintf(w, "server\t%s: token accepted for %s in %s (%s)\n", cfg.URL, me.UserName, me.OrgName, me.OrgSlug)
+		fmt.Fprintf(w, "server\t%s: token from %s accepted for %s in %s (%s)\n", cfg.URL, cfg.TokenSource, me.UserName, me.OrgName, me.OrgSlug)
 	}
 
 	state, err := stateDir()

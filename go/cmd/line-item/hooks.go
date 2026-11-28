@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/smallbatch-apps/line-item/go/internal/agents/claudecode"
+	"github.com/smallbatch-apps/line-item/go/internal/config"
 	"github.com/smallbatch-apps/line-item/go/internal/outbox"
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 	"github.com/smallbatch-apps/line-item/go/internal/repo"
@@ -63,17 +64,15 @@ func runCapture(args []string, stdin io.Reader) error {
 	resolve := func(dir, branch string) (string, string) {
 		return resolver.Resolve(dir, branch), namer.Name(dir)
 	}
-	if err := captureClaudeCode(stdin, store, resolve); err != nil {
+	cwd, err := captureClaudeCode(stdin, store, resolve)
+	if err != nil || !*flush {
 		return err
 	}
-	if !*flush {
+	cfg := config.Load(cwd)
+	if cfg.Token == "" {
 		return nil
 	}
-	url, token := os.Getenv("LINE_ITEM_URL"), os.Getenv("LINE_ITEM_TOKEN")
-	if url == "" || token == "" {
-		return nil
-	}
-	_, err = store.Flush(context.Background(), url, token)
+	_, err = store.Flush(context.Background(), cfg.URL, cfg.Token)
 	return err
 }
 
@@ -109,23 +108,24 @@ type claudeCodeHook struct {
 	Cwd            string `json:"cwd"`
 }
 
-func captureClaudeCode(stdin io.Reader, store *outbox.Store, resolve claudecode.Resolve) error {
+// captureClaudeCode records new inferences and returns the session's cwd.
+func captureClaudeCode(stdin io.Reader, store *outbox.Store, resolve claudecode.Resolve) (string, error) {
 	var p claudeCodeHook
 	if err := json.NewDecoder(stdin).Decode(&p); err != nil {
-		return fmt.Errorf("reading hook payload: %w", err)
+		return "", fmt.Errorf("reading hook payload: %w", err)
 	}
 	if p.SessionID == "" || p.TranscriptPath == "" {
-		return errors.New("hook payload missing session_id or transcript_path")
+		return "", errors.New("hook payload missing session_id or transcript_path")
 	}
 	state := claudecode.State{}
 	if err := store.LoadState(p.SessionID, &state); err != nil {
-		return err
+		return "", err
 	}
 	recs, err := claudecode.Session(p.TranscriptPath, state, resolve)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return save(store, p.SessionID, recs, state)
+	return p.Cwd, save(store, p.SessionID, recs, state)
 }
 
 // Outbox before state: a crash in between re-sends records, which the

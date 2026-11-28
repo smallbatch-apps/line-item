@@ -15,25 +15,56 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/apitoken"
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 	"github.com/smallbatch-apps/line-item/go/internal/ingest"
+	"github.com/smallbatch-apps/line-item/go/internal/oauth"
 	"github.com/smallbatch-apps/line-item/go/internal/record"
 )
 
 const maxRecords = 5000
 
-type Server struct {
-	db *pgxpool.Pool
+// Config is what the server needs beyond the database. AppURL is the web
+// app's public origin: OAuth callbacks, invite links and the device page all
+// live there, with the app proxying /api/* to this server.
+type Config struct {
+	AppURL    string
+	Providers map[string]*oauth.Provider
 }
 
-func New(db *pgxpool.Pool) *Server {
-	return &Server{db: db}
+type Server struct {
+	db  *pgxpool.Pool
+	cfg Config
+}
+
+func New(db *pgxpool.Pool, cfg Config) *Server {
+	return &Server{db: db, cfg: cfg}
 }
 
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.healthz)
+
+	// CLI and plugin: per-org API tokens.
 	mux.Handle("POST /v1/records", s.authed(s.postRecords))
 	mux.Handle("GET /v1/me", s.authed(s.getMe))
 	mux.Handle("GET /v1/work-items/{key}/cost", s.authed(s.getWorkItemCost))
+	mux.HandleFunc("POST /v1/device/code", s.postDeviceCode)
+	mux.HandleFunc("POST /v1/device/token", s.postDeviceToken)
+
+	// Browser: OAuth sign-in and session cookies.
+	mux.HandleFunc("GET /auth/providers", s.getProviders)
+	mux.HandleFunc("GET /auth/{provider}/start", s.getAuthStart)
+	mux.HandleFunc("GET /auth/{provider}/callback", s.getAuthCallback)
+	mux.HandleFunc("POST /auth/logout", s.postLogout)
+	mux.Handle("GET /v1/session", s.sessioned(s.getSession))
+	mux.Handle("POST /v1/orgs", s.sessioned(s.postOrg))
+	mux.Handle("GET /v1/orgs/{slug}", s.sessioned(s.getOrg))
+	mux.Handle("DELETE /v1/orgs/{slug}/members/{userID}", s.sessioned(s.deleteMember))
+	mux.Handle("POST /v1/orgs/{slug}/invites", s.sessioned(s.postInvite))
+	mux.Handle("GET /v1/orgs/{slug}/tokens", s.sessioned(s.getTokens))
+	mux.Handle("GET /v1/orgs/{slug}/work-items", s.sessioned(s.getWorkItems))
+	mux.Handle("DELETE /v1/tokens/{id}", s.sessioned(s.deleteToken))
+	mux.HandleFunc("GET /v1/invites/{token}", s.getInvite)
+	mux.Handle("POST /v1/invites/{token}/accept", s.sessioned(s.postAcceptInvite))
+	mux.Handle("POST /v1/device/approve", s.sessioned(s.postDeviceApprove))
 	return mux
 }
 
@@ -102,6 +133,20 @@ func (s *Server) postRecords(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]int{"accepted": len(body.Records)})
+}
+
+func httpError(w http.ResponseWriter, status int, msg string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}
+
+func decode(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(v); err != nil {
+		httpError(w, http.StatusBadRequest, "invalid JSON body")
+		return false
+	}
+	return true
 }
 
 func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
