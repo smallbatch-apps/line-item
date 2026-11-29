@@ -70,10 +70,11 @@ func (s *Service) syncConnection(ctx context.Context, conn dbq.TrackerConnection
 			return err
 		}
 		if err := s.writeField(ctx, c, conn, key, report.TotalPUSD); err != nil {
-			return err
+			slog.Warn("jira sync: field", "key", key, "err", err)
+			continue
 		}
 		if err := s.updateAncestors(ctx, c, conn, key); err != nil {
-			return err
+			slog.Warn("jira sync: field", "ancestors of", key, "err", err)
 		}
 	}
 	return q.TouchSynced(ctx, dbq.TouchSyncedParams{ID: conn.ID, LastSyncedAt: ts(started)})

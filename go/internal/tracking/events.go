@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 
 	"github.com/jackc/pgx/v5"
@@ -66,13 +67,19 @@ func (s *Service) onStatusChange(ctx context.Context, conn dbq.TrackerConnection
 	if err != nil {
 		return err
 	}
-	if err := s.writeField(ctx, c, conn, issue.Key, report.TotalPUSD); err != nil {
-		return err
-	}
 	if err := c.AddComment(ctx, issue.Key, timelineComment(report, from, to)); err != nil {
 		return fmt.Errorf("posting the cost comment: %w", err)
 	}
-	return s.updateAncestors(ctx, c, conn, issue.Key)
+	// The comment is the record of the transition; the field is a running
+	// total that the sync job will retry, so its failure doesn't fail the
+	// delivery (a retried delivery would post the comment twice).
+	if err := s.writeField(ctx, c, conn, issue.Key, report.TotalPUSD); err != nil {
+		slog.Warn("jira field", "key", issue.Key, "err", err)
+	}
+	if err := s.updateAncestors(ctx, c, conn, issue.Key); err != nil {
+		slog.Warn("jira field", "ancestors of", issue.Key, "err", err)
+	}
+	return nil
 }
 
 // remember stores what Jira says about an issue, and makes sure its parent
