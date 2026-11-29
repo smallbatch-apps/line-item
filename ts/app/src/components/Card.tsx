@@ -1,10 +1,21 @@
 import type { ReactNode } from "react";
 
-export function Card({ title, children }: { title: string; children: ReactNode }) {
+type Props = {
+  title: string;
+  aside?: ReactNode;
+  // flush removes the body padding, for tables that run edge to edge.
+  flush?: boolean;
+  children: ReactNode;
+};
+
+export function Card({ title, aside, flush = false, children }: Props) {
   return (
-    <section className="rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">{title}</h2>
-      {children}
+    <section className="flex flex-col rounded-xl border border-line bg-surface">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 px-6 pt-5 pb-4">
+        <h2 className="text-section font-semibold">{title}</h2>
+        {aside && <span className="text-caption text-muted">{aside}</span>}
+      </div>
+      <div className={flush ? "" : "px-6 pb-6"}>{children}</div>
     </section>
   );
 }

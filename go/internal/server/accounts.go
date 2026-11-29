@@ -301,14 +301,21 @@ func (s *Server) getWorkItems(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type item struct {
-		Key      string    `json:"key"`
-		Calls    int64     `json:"calls"`
-		CostPUSD int64     `json:"cost_pusd"`
-		LastSeen time.Time `json:"last_seen"`
+		Key       string    `json:"key"`
+		Title     string    `json:"title"`
+		Status    string    `json:"status"`
+		ParentKey string    `json:"parent_key"`
+		URL       string    `json:"url"`
+		Calls     int64     `json:"calls"`
+		CostPUSD  int64     `json:"cost_pusd"`
+		LastSeen  time.Time `json:"last_seen"`
 	}
 	out := []item{}
 	for _, row := range rows {
-		out = append(out, item{Key: row.WorkItemKey, Calls: row.Calls, CostPUSD: row.Cost, LastSeen: row.LastSeen.Time})
+		out = append(out, item{
+			Key: row.WorkItemKey, Title: row.Title, Status: row.Status, ParentKey: row.ParentKey, URL: row.Url,
+			Calls: row.Calls, CostPUSD: row.Cost, LastSeen: row.LastSeen.Time,
+		})
 	}
 	writeJSON(w, map[string]any{"work_items": out})
 }

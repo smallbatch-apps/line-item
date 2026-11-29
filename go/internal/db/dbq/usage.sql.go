@@ -99,11 +99,17 @@ WITH ev AS (
              + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
     FROM usage_events e
     WHERE e.org_id = $1
+), totals AS (
+    SELECT work_item_key, count(*)::bigint AS calls, sum(cost)::bigint AS cost, max(occurred_at)::timestamptz AS last_seen
+    FROM ev
+    GROUP BY work_item_key
 )
-SELECT work_item_key, count(*)::bigint AS calls, sum(cost)::bigint AS cost, max(occurred_at)::timestamptz AS last_seen
-FROM ev
-GROUP BY work_item_key
-ORDER BY last_seen DESC
+SELECT t.work_item_key, t.calls, t.cost, t.last_seen,
+       coalesce(w.title, '')::text AS title, coalesce(w.status, '')::text AS status,
+       coalesce(w.parent_key, '')::text AS parent_key, coalesce(w.url, '')::text AS url
+FROM totals t
+LEFT JOIN work_items w ON w.org_id = $1 AND w.key = t.work_item_key
+ORDER BY t.last_seen DESC
 LIMIT 200
 `
 
@@ -112,6 +118,10 @@ type OrgWorkItemsRow struct {
 	Calls       int64
 	Cost        int64
 	LastSeen    pgtype.Timestamptz
+	Title       string
+	Status      string
+	ParentKey   string
+	Url         string
 }
 
 func (q *Queries) OrgWorkItems(ctx context.Context, orgID pgtype.UUID) ([]OrgWorkItemsRow, error) {
@@ -128,6 +138,10 @@ func (q *Queries) OrgWorkItems(ctx context.Context, orgID pgtype.UUID) ([]OrgWor
 			&i.Calls,
 			&i.Cost,
 			&i.LastSeen,
+			&i.Title,
+			&i.Status,
+			&i.ParentKey,
+			&i.Url,
 		); err != nil {
 			return nil, err
 		}

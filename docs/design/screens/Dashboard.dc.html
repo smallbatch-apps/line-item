@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Costs dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F3}
+a{color:#2448C9}a:hover{color:#1A3596}
+.nav a{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:8px;color:#3B3F49;text-decoration:none;font-size:14px;font-weight:500}
+.nav a:hover{background:#ECECE7;color:#16181D}
+.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:600;color:#5A5F6B;text-align:left;padding:10px 16px;border-bottom:1px solid #E2E3DE;white-space:nowrap}
+td{font-size:14px;padding:14px 16px;border-bottom:1px solid #EEEEEA;white-space:nowrap}
+</style>
+</helmet>
+<div style="min-height: 1180px; display: flex; flex-wrap: wrap; font-family: Inter, system-ui, sans-serif; color: #16181D; background: #F6F6F3">
+  <nav class="nav" aria-label="Main" style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; padding: 24px 16px; border-right: 1px solid #E2E3DE; background: #FBFBF9; display: flex; flex-direction: column; gap: 4px">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; padding: 0 12px 20px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2448C9" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>line-item
+    </div>
+    <button type="button" style="display: flex; justify-content: space-between; align-items: center; height: 44px; margin: 0 0 16px; padding: 0 12px; border: 1px solid #D6D7D2; border-radius: 8px; background: #FFFFFF; font: 600 14px Inter, sans-serif; color: #16181D; cursor: pointer">Acme Platform <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <a href="Dashboard.dc.html" aria-current="page" style="background: #E6ECFF; color: #1A3596"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>Costs</a>
+    <a href="WorkItem.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>Work items</a>
+    <a href="Members.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.6 3.5 5.5"/></svg>Members</a>
+    <a href="Settings.dc.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Settings</a>
+    <div style="margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #E2E3DE; display: flex; align-items: center; gap: 10px; font-size: 14px">
+      <div aria-hidden="true" style="width: 32px; height: 32px; border-radius: 16px; background: #DCE4FF; color: #1A3596; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">MB</div>
+      <div style="display: flex; flex-direction: column"><span style="font-weight: 600">Matthew Burgess</span><span style="color: #5A5F6B; font-size: 12px">Admin</span></div>
+    </div>
+  </nav>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 40px 48px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; max-width: 1220px">
+    <header style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Costs</h1>
+        <p style="margin: 0; font-size: 14px; color: #5A5F6B">Claude Code spend across Acme Platform, priced at public list rates.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Period">
+        <sc-for list="{{periods}}" as="p" hint-placeholder-count="3">
+          <button type="button" onClick="{{p.pick}}" style="{{p.style}}">{{p.label}}</button>
+        </sc-for>
+      </div>
+    </header>
+    <section aria-label="Summary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+      <div style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #5A5F6B; font-weight: 500">Total spend</span>
+        <span class="num" style="font-size: 30px; font-weight: 500">{{total}}</span>
+        <span style="font-size: 13px; color: #5A5F6B">{{totalNote}}</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #5A5F6B; font-weight: 500">Work items with cost</span>
+        <span class="num" style="font-size: 30px; font-weight: 500">{{items}}</span>
+        <span style="font-size: 13px; color: #5A5F6B">Average {{avg}} each</span>
+      </div>
+      <div style="background: #FFF6EC; border: 1px solid #F2D3AE; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #8A4B0B; font-weight: 500">Unassigned spend</span>
+        <span class="num" style="font-size: 30px; font-weight: 500">{{unassigned}}</span>
+        <span style="font-size: 13px; color: #8A4B0B">On branches with no work item</span>
+      </div>
+      <div style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 13px; color: #5A5F6B; font-weight: 500">Active developers</span>
+        <span class="num" style="font-size: 30px; font-weight: 500">{{devs}}</span>
+        <span style="font-size: 13px; color: #5A5F6B">Sent usage in this period</span>
+      </div>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Spend by category</h2>
+        <span style="font-size: 13px; color: #5A5F6B">Includes cache reads, attributed by what the context holds</span>
+      </div>
+      <div style="display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px" role="img" aria-label="Development 61%, test execution 17%, planning and research 13%, code review 6%, lint 3%">
+        <div style="width: 61%; background: #2448C9"></div><div style="width: 17%; background: #E08A2E"></div><div style="width: 13%; background: #7FA1F5"></div><div style="width: 6%; background: #8A5A1E"></div><div style="width: 3%; background: #B9BDC8"></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+          <div style="display: flex; gap: 10px; align-items: flex-start">
+            <span aria-hidden="true" style="{{c.dot}}"></span>
+            <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #3B3F49">{{c.name}}</span><span class="num" style="font-size: 15px">{{c.amount}} <span style="color: #6B707C; font-size: 13px">{{c.pct}}</span></span></div>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+    <section style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 20px 24px">
+        <h2 style="margin: 0; font-size: 17px; font-weight: 600">Work items</h2>
+        <label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid #D6D7D2; border-radius: 8px; font-size: 14px; color: #5A5F6B; min-width: 240px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input type="search" placeholder="Filter by key or title" aria-label="Filter work items" style="border: 0; outline: none; font: 14px Inter, sans-serif; flex: 1; background: transparent">
+        </label>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr><th>Key</th><th>Title</th><th>Status</th><th>Top category</th><th style="text-align: right">Cost</th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+              <tr>
+                <td><a href="WorkItem.dc.html" class="num" style="font-size: 13px; font-weight: 500">{{r.key}}</a></td>
+                <td style="white-space: normal; min-width: 220px">{{r.title}} <span style="color: #6B707C; font-size: 13px">{{r.parent}}</span></td>
+                <td><span style="{{r.badge}}">{{r.status}}</span></td>
+                <td style="color: #3B3F49">{{r.cat}}</td>
+                <td class="num" style="text-align: right">{{r.cost}}</td>
+              </tr>
+            </sc-for>
+            <tr style="background: #FFF6EC">
+              <td style="color: #8A4B0B; font-weight: 600">Unassigned</td>
+              <td colspan="3" style="white-space: normal; color: #8A4B0B">Usage on 4 branches that resolve to no work item. Assign with <span class="num" style="font-size: 13px">line-item assign &lt;KEY&gt;</span>.</td>
+              <td class="num" style="text-align: right; color: #8A4B0B">{{unassigned}}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { period: 'month' }; }
+renderVals() {
+const data = {
+  week: { total: '$318.45', totalNote: 'Last 7 days', items: '14', avg: '$20.30', unassigned: '$24.10', devs: '5' },
+  month: { total: '$1,284.60', totalNote: 'November 2026', items: '37', avg: '$32.12', unassigned: '$96.20', devs: '6' },
+  all: { total: '$4,912.75', totalNote: 'Since 4 Sep 2026', items: '118', avg: '$38.70', unassigned: '$345.80', devs: '7' }
+};
+const d = data[this.state.period];
+const on = 'height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #16181D; background: #16181D; color: #FFFFFF; font: 500 14px Inter, sans-serif; cursor: pointer';
+const off = 'height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D6D7D2; background: #FFFFFF; color: #16181D; font: 500 14px Inter, sans-serif; cursor: pointer';
+const periods = [['week', 'Last 7 days'], ['month', 'This month'], ['all', 'All time']].map(([id, label]) => ({ label, style: this.state.period === id ? on : off, pick: () => this.setState({ period: id }) }));
+const dot = (c) => 'width: 10px; height: 10px; border-radius: 3px; margin-top: 4px; flex: none; background: ' + c;
+const cats = [
+  { name: 'Development', amount: '$783.61', pct: '61%', dot: dot('#2448C9') },
+  { name: 'Test execution', amount: '$218.38', pct: '17%', dot: dot('#E08A2E') },
+  { name: 'Planning / research', amount: '$167.00', pct: '13%', dot: dot('#7FA1F5') },
+  { name: 'Code review', amount: '$77.08', pct: '6%', dot: dot('#8A5A1E') },
+  { name: 'Lint', amount: '$38.53', pct: '3%', dot: dot('#B9BDC8') }
+];
+const badge = (bg, fg) => 'display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: ' + bg + '; color: ' + fg;
+const st = { 'In Progress': badge('#E6ECFF', '#1A3596'), 'QA': badge('#FFF0DD', '#8A4B0B'), 'Done': badge('#E7F3EC', '#1E6B43'), 'To Do': badge('#EEEEEA', '#3B3F49') };
+const rows = [
+  ['PROJ-214', 'Retry webhook delivery on 5xx', 'in PROJ-180', 'In Progress', 'Development', '$48.72'],
+  ['PROJ-207', 'Org switcher in the web app header', 'in PROJ-171', 'QA', 'Development', '$41.18'],
+  ['PROJ-198', 'Backfill job for unpriced models', 'in PROJ-180', 'Done', 'Test execution', '$37.05'],
+  ['PROJ-221', 'Invite link expiry and revoke', 'in PROJ-171', 'In Progress', 'Development', '$29.94'],
+  ['PROJ-190', 'Rate card: add Haiku 5.5 rows', '', 'Done', 'Planning / research', '$12.60'],
+  ['PROJ-225', 'Jira webhook refresh job', 'in PROJ-180', 'To Do', 'Planning / research', '$8.31'],
+  ['PROJ-203', 'Token revoke from settings page', 'in PROJ-171', 'QA', 'Code review', '$22.47'],
+  ['PROJ-186', 'Outbox cursor survives crash', '', 'Done', 'Test execution', '$34.90']
+].map(([key, title, parent, status, cat, cost]) => ({ key, title, parent, status, cat, cost, badge: st[status] }));
+return Object.assign({ periods, cats, rows }, d);
+}
+}
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ export function RemoveMemberButton({ slug, userId, name }: { slug: string; userI
   return (
     <Button
       variant="danger"
+      size="sm"
       disabled={pending}
       onClick={() => {
         if (confirm(`Remove ${name}? Their CLI tokens for this org stop working immediately.`)) {

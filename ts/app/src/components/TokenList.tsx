@@ -1,28 +1,40 @@
 import type { ApiToken } from "@/lib/types";
 import { date } from "@/lib/format";
 import { RevokeTokenButton } from "./RevokeTokenButton";
+import { Table, Td, Th } from "./Table";
 
 export function TokenList({ slug, tokens }: { slug: string; tokens: ApiToken[] }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-zinc-500">
-        Run <code className="font-mono">line-item login</code> in a terminal to get a token for each of your orgs.
+  if (tokens.length === 0) {
+    return (
+      <p className="px-6 pb-6 text-sm text-muted">
+        No tokens yet. Run <span className="num text-caption">line-item login</span> in a terminal to get one.
       </p>
-      {tokens.length > 0 && (
-        <ul className="divide-y divide-zinc-200 dark:divide-zinc-800">
-          {tokens.map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-4 py-3">
-              <div>
-                <p className="font-medium">{t.label || "CLI token"}</p>
-                <p className="text-sm text-zinc-500">
-                  created {date(t.created_at)} · {t.last_used_at ? `last used ${date(t.last_used_at)}` : "never used"}
-                </p>
-              </div>
+    );
+  }
+  return (
+    <Table>
+      <thead>
+        <tr>
+          <Th>Machine</Th>
+          <Th>Created</Th>
+          <Th>Last used</Th>
+          <Th>
+            <span className="sr-only">Actions</span>
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {tokens.map((t) => (
+          <tr key={t.id}>
+            <Td className="font-semibold">{t.label.replace(/^CLI on /, "") || "CLI token"}</Td>
+            <Td className="text-ink-2">{date(t.created_at)}</Td>
+            <Td className="text-ink-2">{t.last_used_at ? date(t.last_used_at) : "Not yet"}</Td>
+            <Td className="text-right">
               <RevokeTokenButton slug={slug} id={t.id} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+            </Td>
+          </tr>
+        ))}
+      </tbody>
+    </Table>
   );
 }

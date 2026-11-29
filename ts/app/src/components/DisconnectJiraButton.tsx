@@ -8,7 +8,7 @@ export function DisconnectJiraButton({ slug }: { slug: string }) {
   const [pending, start] = useTransition();
   return (
     <Button
-      variant="secondary"
+      variant="danger"
       disabled={pending}
       onClick={() => {
         if (confirm("Disconnect Jira? Costs stop updating there. The field and past comments stay on your tickets.")) {
@@ -16,7 +16,7 @@ export function DisconnectJiraButton({ slug }: { slug: string }) {
         }
       }}
     >
-      Disconnect Jira
+      Disconnect
     </Button>
   );
 }

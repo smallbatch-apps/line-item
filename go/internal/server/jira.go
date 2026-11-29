@@ -46,10 +46,10 @@ func (s *Server) getJiraCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.cfg.Tracking.Connect(r.Context(), org.ID, currentUser(r).id, r.URL.Query().Get("code")); err != nil {
 		slog.Error("jira connect", "org", org.Slug, "err", err)
-		http.Redirect(w, r, "/orgs/"+org.Slug+"?jira=failed", http.StatusFound)
+		http.Redirect(w, r, "/orgs/"+org.Slug+"/settings?jira=failed", http.StatusFound)
 		return
 	}
-	http.Redirect(w, r, "/orgs/"+org.Slug+"?jira=connected", http.StatusFound)
+	http.Redirect(w, r, "/orgs/"+org.Slug+"/settings?jira=connected", http.StatusFound)
 }
 
 func (s *Server) getJiraStatus(w http.ResponseWriter, r *http.Request) {

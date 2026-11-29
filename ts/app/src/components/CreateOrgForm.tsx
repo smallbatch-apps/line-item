@@ -4,23 +4,20 @@ import { useActionState } from "react";
 import { createOrg } from "@/app/actions";
 import { Button } from "./Button";
 import { FormError } from "./FormError";
+import { TextInput } from "./TextInput";
 
 export function CreateOrgForm() {
   const [state, action, pending] = useActionState(createOrg, {});
   return (
     <form action={action} className="flex flex-col gap-3">
-      <input
-        name="name"
-        required
-        placeholder="Org name"
-        className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
-      />
+      <label className="flex flex-col gap-1.5 text-caption font-medium text-ink-2">
+        New org name
+        <TextInput name="name" required placeholder="Acme Platform" />
+      </label>
       <FormError message={state.error} />
-      <div>
-        <Button type="submit" disabled={pending}>
-          {pending ? "Creating…" : "Create org"}
-        </Button>
-      </div>
+      <Button type="submit" disabled={pending}>
+        {pending ? "Creating…" : "Create org"}
+      </Button>
     </form>
   );
 }

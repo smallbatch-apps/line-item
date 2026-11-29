@@ -4,12 +4,15 @@ import { useState, useTransition } from "react";
 import { createInvite } from "@/app/actions";
 import { Button } from "./Button";
 import { FormError } from "./FormError";
+import { PageHeader } from "./PageHeader";
 
-// Admins create single-use invite links. The link is the credential, so it is
-// shown once here and never stored in readable form.
-export function InvitePanel({ slug }: { slug: string }) {
+// The Members header for admins: a button that creates a single-use invite
+// link, shown once in a banner. Only its hash is stored, so it can't be
+// shown again later.
+export function InviteHeader({ slug, orgName, description }: { slug: string; orgName: string; description: string }) {
   const [url, setUrl] = useState<string>();
   const [error, setError] = useState<string>();
+  const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
 
   const create = () =>
@@ -17,25 +20,46 @@ export function InvitePanel({ slug }: { slug: string }) {
       const res = await createInvite(slug);
       setUrl(res.url);
       setError(res.error);
+      setCopied(false);
     });
 
+  const action = (
+    <Button onClick={create} disabled={pending}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+      {url ? "Create another link" : "Create invite link"}
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-sm text-zinc-500">Each link works once and expires after 7 days.</p>
-      {url && (
-        <div className="flex gap-2">
-          <input readOnly value={url} className="flex-1 rounded-md border border-zinc-300 bg-transparent px-3 py-2 font-mono text-xs dark:border-zinc-700" />
-          <Button variant="secondary" onClick={() => navigator.clipboard.writeText(url)}>
-            Copy
-          </Button>
-        </div>
-      )}
+    <>
+      <PageHeader title="Members" description={description} action={action} />
       <FormError message={error} />
-      <div>
-        <Button onClick={create} disabled={pending}>
-          {url ? "Create another link" : "Create invite link"}
-        </Button>
-      </div>
-    </div>
+      {url && (
+        <section aria-live="polite" className="flex flex-col gap-3 rounded-xl border border-accent-line bg-accent-tint px-6 py-5">
+          <div className="flex flex-wrap justify-between gap-2 text-accent-strong">
+            <h2 className="font-semibold">New invite link</h2>
+            <span className="text-caption">Single use · expires in 7 days · not tied to an email</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="flex min-w-0 grow basis-80">
+              <span className="sr-only">Invite link</span>
+              <input readOnly value={url} className="num h-11 min-w-0 flex-1 rounded-lg border border-accent-line bg-surface px-3.5 text-sm text-ink" />
+            </label>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                navigator.clipboard.writeText(url);
+                setCopied(true);
+              }}
+            >
+              {copied ? "Copied" : "Copy link"}
+            </Button>
+          </div>
+          <p className="text-caption text-accent-strong">Anyone who opens it can join {orgName} as a member, so send it privately.</p>
+        </section>
+      )}
+    </>
   );
 }

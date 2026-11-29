@@ -32,6 +32,10 @@ export type ApiToken = {
 
 export type WorkItem = {
   key: string;
+  title: string;
+  status: string;
+  parent_key: string;
+  url: string;
   calls: number;
   cost_pusd: number;
   last_seen: string;

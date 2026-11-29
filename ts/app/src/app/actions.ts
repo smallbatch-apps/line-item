@@ -40,7 +40,7 @@ export async function removeMember(slug: string, userId: string): Promise<Action
   } catch (err) {
     return failure(err);
   }
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/orgs/${slug}/members`);
   return { ok: true };
 }
 
@@ -50,7 +50,7 @@ export async function revokeToken(slug: string, id: string): Promise<ActionResul
   } catch (err) {
     return failure(err);
   }
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/orgs/${slug}/settings`);
   return { ok: true };
 }
 
@@ -79,6 +79,6 @@ export async function disconnectJira(slug: string): Promise<ActionResult> {
   } catch (err) {
     return failure(err);
   }
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/orgs/${slug}/settings`);
   return { ok: true };
 }
