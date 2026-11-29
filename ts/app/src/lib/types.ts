@@ -38,3 +38,14 @@ export type WorkItem = {
 };
 
 export type ActionResult = { error?: string; ok?: boolean; url?: string };
+
+export type JiraStatus = {
+  connected: boolean;
+  available: boolean;
+  site_url?: string;
+  field_name?: string;
+  field_ready?: boolean;
+  projects?: string[];
+  connected_at?: string;
+  webhook_expires_at?: string;
+};

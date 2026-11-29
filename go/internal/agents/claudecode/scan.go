@@ -148,7 +148,7 @@ func (s *scanner) assistant(r row) {
 		if b.Type != "tool_use" {
 			continue
 		}
-		cat := record.Development
+		cat := classify.Tool(b.Name)
 		switch b.Name {
 		case "Bash":
 			var in struct {

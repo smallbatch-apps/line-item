@@ -72,3 +72,13 @@ export async function approveDevice(_: ActionResult, form: FormData): Promise<Ac
   }
   return { ok: true };
 }
+
+export async function disconnectJira(slug: string): Promise<ActionResult> {
+  try {
+    await api(`/v1/orgs/${slug}/integrations/jira`, { method: "DELETE" });
+  } catch (err) {
+    return failure(err);
+  }
+  revalidatePath(`/orgs/${slug}`);
+  return { ok: true };
+}

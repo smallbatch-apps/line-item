@@ -10,7 +10,7 @@ import (
 
 var known = map[record.Category]bool{
 	record.Development: true, record.TestExecution: true, record.Lint: true,
-	record.CodeReview: true, record.Planning: true,
+	record.CodeReview: true, record.Planning: true, record.Exploration: true,
 }
 
 // SubagentCategory maps a subagent's labels to a category. Only known names
@@ -24,7 +24,9 @@ func SubagentCategory(agent, subagentType, skill string) record.Category {
 		return record.CodeReview
 	}
 	switch subagentType {
-	case "Explore", "Plan":
+	case "Explore":
+		return record.Exploration
+	case "Plan":
 		return record.Planning
 	}
 	return record.Development

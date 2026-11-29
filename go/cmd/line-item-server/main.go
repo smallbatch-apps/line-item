@@ -13,9 +13,14 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/smallbatch-apps/line-item/go/internal/adapters/jira"
 	"github.com/smallbatch-apps/line-item/go/internal/db"
 	"github.com/smallbatch-apps/line-item/go/internal/oauth"
+	"github.com/smallbatch-apps/line-item/go/internal/secretbox"
 	"github.com/smallbatch-apps/line-item/go/internal/server"
+	"github.com/smallbatch-apps/line-item/go/internal/tracking"
 )
 
 func main() {
@@ -84,6 +89,20 @@ func configFromEnv() server.Config {
 	return server.Config{AppURL: app, Providers: providers}
 }
 
+// trackingFromEnv builds the Jira adapter when its Atlassian app and the
+// token encryption key are configured.
+func trackingFromEnv(pool *pgxpool.Pool, app string) (*tracking.Service, error) {
+	id, secret, key := os.Getenv("ATLASSIAN_CLIENT_ID"), os.Getenv("ATLASSIAN_CLIENT_SECRET"), os.Getenv("TOKEN_ENCRYPTION_KEY")
+	if id == "" || secret == "" {
+		return nil, nil
+	}
+	box, err := secretbox.New(key)
+	if err != nil {
+		return nil, err
+	}
+	return tracking.New(pool, jira.NewApp(id, secret, app+"/api/integrations/jira/callback"), box, app), nil
+}
+
 func serve(ctx context.Context, url string) error {
 	pool, err := db.Open(ctx, url)
 	if err != nil {
@@ -91,13 +110,21 @@ func serve(ctx context.Context, url string) error {
 	}
 	defer pool.Close()
 
+	cfg := configFromEnv()
+	if cfg.Tracking, err = trackingFromEnv(pool, cfg.AppURL); err != nil {
+		return err
+	}
+	if cfg.Tracking != nil {
+		go cfg.Tracking.Run(ctx)
+	}
+
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 	srv := &http.Server{
 		Addr:              ":" + port,
-		Handler:           server.New(pool, configFromEnv()).Handler(),
+		Handler:           server.New(pool, cfg).Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 	go func() {

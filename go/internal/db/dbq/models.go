@@ -74,6 +74,24 @@ type Session struct {
 	ExpiresAt pgtype.Timestamptz
 }
 
+type TrackerConnection struct {
+	ID               pgtype.UUID
+	OrgID            pgtype.UUID
+	Tracker          string
+	SiteUrl          string
+	CloudID          string
+	AccessToken      []byte
+	RefreshToken     []byte
+	TokenExpiresAt   pgtype.Timestamptz
+	CostFieldID      string
+	WebhookIds       []int64
+	WebhookProjects  []string
+	WebhookExpiresAt pgtype.Timestamptz
+	LastSyncedAt     pgtype.Timestamptz
+	ConnectedBy      pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+}
+
 type UsageEvent struct {
 	OrgID              pgtype.UUID
 	ID                 string
@@ -134,4 +152,21 @@ type UserIdentity struct {
 	UserID         pgtype.UUID
 	Email          string
 	CreatedAt      pgtype.Timestamptz
+}
+
+type WebhookDelivery struct {
+	ConnectionID pgtype.UUID
+	Identifier   string
+	ReceivedAt   pgtype.Timestamptz
+}
+
+type WorkItem struct {
+	OrgID          pgtype.UUID
+	Key            string
+	Title          string
+	Status         string
+	ParentKey      string
+	Url            string
+	FieldValuePusd pgtype.Int8
+	UpdatedAt      pgtype.Timestamptz
 }

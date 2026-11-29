@@ -22,8 +22,16 @@ type WorkItemCost struct {
 	UnpricedCalls int64      `json:"unpriced_calls"`
 	FirstSeen     *time.Time `json:"first_seen,omitempty"`
 	LastSeen      *time.Time `json:"last_seen,omitempty"`
-	ByCategory    []Line     `json:"by_category"`
-	ByModel       []Line     `json:"by_model"`
+	// Includes counts the work items beneath this one whose cost is included.
+	Includes   int    `json:"includes"`
+	ByCategory []Line `json:"by_category"`
+	ByModel    []Line `json:"by_model"`
+}
+
+// TokenLine is a token count (or request count, for web search) and its cost.
+type TokenLine struct {
+	Tokens   int64 `json:"tokens"`
+	CostPUSD int64 `json:"cost_pusd"`
 }
 
 type Line struct {

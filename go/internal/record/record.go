@@ -10,6 +10,7 @@ const (
 	Lint          Category = "lint"
 	CodeReview    Category = "code_review"
 	Planning      Category = "planning"
+	Exploration   Category = "exploration"
 )
 
 // Record is one model inference as sent over the wire. It must never carry

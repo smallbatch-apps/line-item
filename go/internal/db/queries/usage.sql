@@ -73,17 +73,17 @@ SELECT count(*)::bigint AS calls,
        min(occurred_at)::timestamptz AS first_seen,
        max(occurred_at)::timestamptz AS last_seen
 FROM usage_events
-WHERE org_id = $1 AND work_item_key = $2;
+WHERE org_id = @org_id AND work_item_key = ANY(@keys::text[]);
 
 -- name: WorkItemCostByCategory :many
 SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT s.category, s.cost
     FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
-    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
     UNION ALL
     SELECT e.output_category, e.output_cost + e.web_search_cost
     FROM usage_events e
-    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
 ) c
 GROUP BY category
 ORDER BY cost DESC NULLS LAST;
@@ -92,11 +92,11 @@ ORDER BY cost DESC NULLS LAST;
 SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT e.model, s.cost
     FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
-    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
     UNION ALL
     SELECT e.model, e.output_cost + e.web_search_cost
     FROM usage_events e
-    WHERE e.org_id = @org_id AND e.work_item_key = @work_item_key
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
 ) c
 GROUP BY model
 ORDER BY cost DESC NULLS LAST;
@@ -114,3 +114,19 @@ FROM ev
 GROUP BY work_item_key
 ORDER BY last_seen DESC
 LIMIT 200;
+
+-- name: WorkItemCostByTokenType :one
+SELECT coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
+       coalesce(sum(cache_write_5m_tokens), 0)::bigint AS cache_write_5m_tokens,
+       coalesce(sum(cache_write_1h_tokens), 0)::bigint AS cache_write_1h_tokens,
+       coalesce(sum(cache_read_tokens), 0)::bigint AS cache_read_tokens,
+       coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
+       coalesce(sum(web_search_requests), 0)::bigint AS web_search_requests,
+       coalesce(sum(input_tokens * rate_input), 0)::bigint AS input_cost,
+       coalesce(sum(cache_write_5m_tokens * rate_cache_write_5m), 0)::bigint AS cache_write_5m_cost,
+       coalesce(sum(cache_write_1h_tokens * rate_cache_write_1h), 0)::bigint AS cache_write_1h_cost,
+       coalesce(sum(cache_read_tokens * rate_cache_read), 0)::bigint AS cache_read_cost,
+       coalesce(sum(output_cost), 0)::bigint AS output_cost,
+       coalesce(sum(web_search_cost), 0)::bigint AS web_search_cost
+FROM usage_events
+WHERE org_id = @org_id AND work_item_key = ANY(@keys::text[]);

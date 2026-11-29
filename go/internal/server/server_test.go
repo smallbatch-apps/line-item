@@ -28,11 +28,11 @@ import (
 //	  = 2e10 and one web search 1e10, both test (the call ran a test).
 //	haiku 5.5 Explore subagent: 201,000-token prompt is over 100k, so the long
 //	  tier: 1,000 input * $0.50 + 200,000 read * $0.05 + 500 output * $2.50
-//	  = 5e8 + 1e10 + 1.25e9, all planning.
+//	  = 5e8 + 1e10 + 1.25e9, all exploration.
 //	unknown model: stored with no cost.
 var want = map[string]int64{
 	"development":    18_000_000_000,
-	"planning":       11_750_000_000,
+	"exploration":    11_750_000_000,
 	"test_execution": 110_000_000_000,
 }
 

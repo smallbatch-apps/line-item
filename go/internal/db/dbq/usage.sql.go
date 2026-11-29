@@ -309,19 +309,19 @@ const workItemCostByCategory = `-- name: WorkItemCostByCategory :many
 SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT s.category, s.cost
     FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
-    WHERE e.org_id = $1 AND e.work_item_key = $2
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
     UNION ALL
     SELECT e.output_category, e.output_cost + e.web_search_cost
     FROM usage_events e
-    WHERE e.org_id = $1 AND e.work_item_key = $2
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
 ) c
 GROUP BY category
 ORDER BY cost DESC NULLS LAST
 `
 
 type WorkItemCostByCategoryParams struct {
-	OrgID       pgtype.UUID
-	WorkItemKey string
+	OrgID pgtype.UUID
+	Keys  []string
 }
 
 type WorkItemCostByCategoryRow struct {
@@ -330,7 +330,7 @@ type WorkItemCostByCategoryRow struct {
 }
 
 func (q *Queries) WorkItemCostByCategory(ctx context.Context, arg WorkItemCostByCategoryParams) ([]WorkItemCostByCategoryRow, error) {
-	rows, err := q.db.Query(ctx, workItemCostByCategory, arg.OrgID, arg.WorkItemKey)
+	rows, err := q.db.Query(ctx, workItemCostByCategory, arg.OrgID, arg.Keys)
 	if err != nil {
 		return nil, err
 	}
@@ -353,19 +353,19 @@ const workItemCostByModel = `-- name: WorkItemCostByModel :many
 SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT e.model, s.cost
     FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
-    WHERE e.org_id = $1 AND e.work_item_key = $2
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
     UNION ALL
     SELECT e.model, e.output_cost + e.web_search_cost
     FROM usage_events e
-    WHERE e.org_id = $1 AND e.work_item_key = $2
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
 ) c
 GROUP BY model
 ORDER BY cost DESC NULLS LAST
 `
 
 type WorkItemCostByModelParams struct {
-	OrgID       pgtype.UUID
-	WorkItemKey string
+	OrgID pgtype.UUID
+	Keys  []string
 }
 
 type WorkItemCostByModelRow struct {
@@ -374,7 +374,7 @@ type WorkItemCostByModelRow struct {
 }
 
 func (q *Queries) WorkItemCostByModel(ctx context.Context, arg WorkItemCostByModelParams) ([]WorkItemCostByModelRow, error) {
-	rows, err := q.db.Query(ctx, workItemCostByModel, arg.OrgID, arg.WorkItemKey)
+	rows, err := q.db.Query(ctx, workItemCostByModel, arg.OrgID, arg.Keys)
 	if err != nil {
 		return nil, err
 	}
@@ -393,18 +393,75 @@ func (q *Queries) WorkItemCostByModel(ctx context.Context, arg WorkItemCostByMod
 	return items, nil
 }
 
+const workItemCostByTokenType = `-- name: WorkItemCostByTokenType :one
+SELECT coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
+       coalesce(sum(cache_write_5m_tokens), 0)::bigint AS cache_write_5m_tokens,
+       coalesce(sum(cache_write_1h_tokens), 0)::bigint AS cache_write_1h_tokens,
+       coalesce(sum(cache_read_tokens), 0)::bigint AS cache_read_tokens,
+       coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
+       coalesce(sum(web_search_requests), 0)::bigint AS web_search_requests,
+       coalesce(sum(input_tokens * rate_input), 0)::bigint AS input_cost,
+       coalesce(sum(cache_write_5m_tokens * rate_cache_write_5m), 0)::bigint AS cache_write_5m_cost,
+       coalesce(sum(cache_write_1h_tokens * rate_cache_write_1h), 0)::bigint AS cache_write_1h_cost,
+       coalesce(sum(cache_read_tokens * rate_cache_read), 0)::bigint AS cache_read_cost,
+       coalesce(sum(output_cost), 0)::bigint AS output_cost,
+       coalesce(sum(web_search_cost), 0)::bigint AS web_search_cost
+FROM usage_events
+WHERE org_id = $1 AND work_item_key = ANY($2::text[])
+`
+
+type WorkItemCostByTokenTypeParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemCostByTokenTypeRow struct {
+	InputTokens        int64
+	CacheWrite5mTokens int64
+	CacheWrite1hTokens int64
+	CacheReadTokens    int64
+	OutputTokens       int64
+	WebSearchRequests  int64
+	InputCost          int64
+	CacheWrite5mCost   int64
+	CacheWrite1hCost   int64
+	CacheReadCost      int64
+	OutputCost         int64
+	WebSearchCost      int64
+}
+
+func (q *Queries) WorkItemCostByTokenType(ctx context.Context, arg WorkItemCostByTokenTypeParams) (WorkItemCostByTokenTypeRow, error) {
+	row := q.db.QueryRow(ctx, workItemCostByTokenType, arg.OrgID, arg.Keys)
+	var i WorkItemCostByTokenTypeRow
+	err := row.Scan(
+		&i.InputTokens,
+		&i.CacheWrite5mTokens,
+		&i.CacheWrite1hTokens,
+		&i.CacheReadTokens,
+		&i.OutputTokens,
+		&i.WebSearchRequests,
+		&i.InputCost,
+		&i.CacheWrite5mCost,
+		&i.CacheWrite1hCost,
+		&i.CacheReadCost,
+		&i.OutputCost,
+		&i.WebSearchCost,
+	)
+	return i, err
+}
+
 const workItemTotals = `-- name: WorkItemTotals :one
 SELECT count(*)::bigint AS calls,
        count(*) FILTER (WHERE rate_input IS NULL)::bigint AS unpriced_calls,
        min(occurred_at)::timestamptz AS first_seen,
        max(occurred_at)::timestamptz AS last_seen
 FROM usage_events
-WHERE org_id = $1 AND work_item_key = $2
+WHERE org_id = $1 AND work_item_key = ANY($2::text[])
 `
 
 type WorkItemTotalsParams struct {
-	OrgID       pgtype.UUID
-	WorkItemKey string
+	OrgID pgtype.UUID
+	Keys  []string
 }
 
 type WorkItemTotalsRow struct {
@@ -415,7 +472,7 @@ type WorkItemTotalsRow struct {
 }
 
 func (q *Queries) WorkItemTotals(ctx context.Context, arg WorkItemTotalsParams) (WorkItemTotalsRow, error) {
-	row := q.db.QueryRow(ctx, workItemTotals, arg.OrgID, arg.WorkItemKey)
+	row := q.db.QueryRow(ctx, workItemTotals, arg.OrgID, arg.Keys)
 	var i WorkItemTotalsRow
 	err := row.Scan(
 		&i.Calls,

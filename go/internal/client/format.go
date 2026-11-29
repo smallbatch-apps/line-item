@@ -15,6 +15,9 @@ func Summary(c api.WorkItemCost) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s: %s over %d model calls", c.WorkItemKey, api.USD(c.TotalPUSD), c.Calls)
+	if c.Includes > 0 {
+		fmt.Fprintf(&b, ", including %d work items beneath it", c.Includes)
+	}
 	if c.FirstSeen != nil {
 		fmt.Fprintf(&b, " (%s to %s)", c.FirstSeen.Local().Format("2 Jan"), c.LastSeen.Local().Format("2 Jan 15:04"))
 	}

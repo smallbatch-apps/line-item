@@ -17,6 +17,7 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/ingest"
 	"github.com/smallbatch-apps/line-item/go/internal/oauth"
 	"github.com/smallbatch-apps/line-item/go/internal/record"
+	"github.com/smallbatch-apps/line-item/go/internal/tracking"
 )
 
 const maxRecords = 5000
@@ -27,6 +28,8 @@ const maxRecords = 5000
 type Config struct {
 	AppURL    string
 	Providers map[string]*oauth.Provider
+	// Tracking is nil when no tracker app is configured.
+	Tracking *tracking.Service
 }
 
 type Server struct {
@@ -65,6 +68,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/invites/{token}", s.getInvite)
 	mux.Handle("POST /v1/invites/{token}/accept", s.sessioned(s.postAcceptInvite))
 	mux.Handle("POST /v1/device/approve", s.sessioned(s.postDeviceApprove))
+
+	// Jira adapter.
+	mux.Handle("GET /integrations/jira/start", s.sessioned(s.getJiraStart))
+	mux.Handle("GET /integrations/jira/callback", s.sessioned(s.getJiraCallback))
+	mux.Handle("GET /v1/orgs/{slug}/integrations/jira", s.sessioned(s.getJiraStatus))
+	mux.Handle("DELETE /v1/orgs/{slug}/integrations/jira", s.sessioned(s.deleteJira))
+	mux.HandleFunc("POST /webhooks/jira/{connection}", s.postJiraWebhook)
 	return mux
 }
 
