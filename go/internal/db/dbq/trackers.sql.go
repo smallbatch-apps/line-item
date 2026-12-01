@@ -144,6 +144,17 @@ func (q *Queries) KeysWithUsageSince(ctx context.Context, arg KeysWithUsageSince
 	return items, nil
 }
 
+const orgSlug = `-- name: OrgSlug :one
+SELECT slug FROM orgs WHERE id = $1
+`
+
+func (q *Queries) OrgSlug(ctx context.Context, id pgtype.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, orgSlug, id)
+	var slug string
+	err := row.Scan(&slug)
+	return slug, err
+}
+
 const recordDelivery = `-- name: RecordDelivery :execrows
 INSERT INTO webhook_deliveries (connection_id, identifier) VALUES ($1, $2)
 ON CONFLICT DO NOTHING

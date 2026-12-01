@@ -164,10 +164,14 @@ func TestConnectAndStatusChange(t *testing.T) {
 		t.Fatalf("KAN-5 comments = %d, want 1 (retry must not repost)", n)
 	}
 	comment := fake.comments["KAN-5"][0]
-	for _, want := range []string{"AI cost: $0.10", "In Progress to In Review", "Test execution", "claude-opus-5-5", "Token type", "Output"} {
+	for _, want := range []string{"AI cost: $0.10", "In Progress to In Review", "Test execution", "Token type", "Share", "Output", "100%",
+		"Full breakdown in line-item", `"href":"http://app.test/orgs/jira-`} {
 		if !strings.Contains(comment, want) {
 			t.Errorf("comment missing %q", want)
 		}
+	}
+	if strings.Contains(comment, "claude-opus-5-5") {
+		t.Error("comment should no longer break cost down by model")
 	}
 	if fake.fields["KAN-5"] != 0.10 || fake.fields["KAN-4"] != 0.12 {
 		t.Errorf("fields = %v, want KAN-5 0.10 and the epic KAN-4 0.12 (its own 0.02 plus KAN-5)", fake.fields)

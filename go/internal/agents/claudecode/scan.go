@@ -170,6 +170,7 @@ func (s *scanner) assistant(r row) {
 	inf.rec.Model = m.Model
 	inf.rec.Speed = m.Usage.Speed
 	inf.rec.InferenceGeo = m.Usage.InferenceGeo
+	inf.rec.Effort = r.Effort
 	inf.rec.Timestamp = r.Timestamp
 	inf.rec.WorkItemKey, inf.rec.Repo = s.resolve(r.Cwd, r.GitBranch)
 	inf.rec.Usage = toUsage(m.Usage)
@@ -199,6 +200,7 @@ func toUsage(u usage) record.Usage {
 	out := record.Usage{
 		InputTokens:       u.InputTokens,
 		OutputTokens:      u.OutputTokens,
+		ThinkingTokens:    u.OutputTokensDetails.ThinkingTokens,
 		CacheReadTokens:   u.CacheReadInputTokens,
 		WebSearchRequests: u.ServerToolUse.WebSearchRequests,
 		WebFetchRequests:  u.ServerToolUse.WebFetchRequests,

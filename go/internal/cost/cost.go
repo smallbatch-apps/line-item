@@ -12,9 +12,10 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 )
 
-// TokenTypes is cost split by what kind of token it was spent on.
+// TokenTypes is cost split by what kind of token it was spent on. Thinking
+// is the reasoning part of Output, already included in it.
 type TokenTypes struct {
-	Input, CacheWrite5m, CacheWrite1h, CacheRead, Output, WebSearch api.TokenLine
+	Input, CacheWrite5m, CacheWrite1h, CacheRead, Output, Thinking, WebSearch api.TokenLine
 }
 
 type Report struct {
@@ -64,6 +65,7 @@ func ForWorkItem(ctx context.Context, q *dbq.Queries, org pgtype.UUID, key strin
 		CacheWrite1h: api.TokenLine{Tokens: tt.CacheWrite1hTokens, CostPUSD: tt.CacheWrite1hCost},
 		CacheRead:    api.TokenLine{Tokens: tt.CacheReadTokens, CostPUSD: tt.CacheReadCost},
 		Output:       api.TokenLine{Tokens: tt.OutputTokens, CostPUSD: tt.OutputCost},
+		Thinking:     api.TokenLine{Tokens: tt.ThinkingTokens, CostPUSD: tt.ThinkingCost},
 		WebSearch:    api.TokenLine{Tokens: tt.WebSearchRequests, CostPUSD: tt.WebSearchCost},
 	}
 	return r, nil

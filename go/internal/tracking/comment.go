@@ -9,9 +9,10 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/cost"
 )
 
-// timelineComment is the snapshot posted on every status change: the total
-// so far, then where it went by category, model and token type.
-func timelineComment(r cost.Report, from, to string) jira.ADF {
+// timelineComment is the summary posted on every status change: the total so
+// far, then where it went by category and by token type, each as a share of
+// the total. The full breakdown lives in line-item, linked at the end.
+func timelineComment(r cost.Report, from, to, link string) jira.ADF {
 	summary := fmt.Sprintf(" so far, on moving from %s to %s · %d model calls", from, to, r.Calls)
 	if r.Includes > 0 {
 		summary += fmt.Sprintf(", including %d sub-items", r.Includes)
@@ -23,32 +24,44 @@ func timelineComment(r cost.Report, from, to string) jira.ADF {
 		for _, l := range r.ByCategory {
 			cats = append(cats, []string{label(l.Name), api.USD(l.CostPUSD), share(l.CostPUSD, r.TotalPUSD)})
 		}
-		var models [][]string
-		for _, l := range r.ByModel {
-			models = append(models, []string{l.Name, api.USD(l.CostPUSD)})
-		}
-		t := r.TokenTypes
-		tokens := [][]string{
-			{"Input", count(t.Input.Tokens), api.USD(t.Input.CostPUSD)},
-			{"Cache write (5 min)", count(t.CacheWrite5m.Tokens), api.USD(t.CacheWrite5m.CostPUSD)},
-			{"Cache write (1 hour)", count(t.CacheWrite1h.Tokens), api.USD(t.CacheWrite1h.CostPUSD)},
-			{"Cache read", count(t.CacheRead.Tokens), api.USD(t.CacheRead.CostPUSD)},
-			{"Output", count(t.Output.Tokens), api.USD(t.Output.CostPUSD)},
-		}
-		if t.WebSearch.Tokens > 0 {
-			tokens = append(tokens, []string{"Web searches", count(t.WebSearch.Tokens), api.USD(t.WebSearch.CostPUSD)})
-		}
 		blocks = append(blocks,
 			jira.Table([]string{"Category", "Cost", "Share"}, cats),
-			jira.Table([]string{"Model", "Cost"}, models),
-			jira.Table([]string{"Token type", "Tokens", "Cost"}, tokens),
+			jira.Table([]string{"Token type", "Cost", "Share"}, tokenRows(r.TokenTypes, r.TotalPUSD)),
 		)
 	}
-	footer := "Recorded by line-item."
+
+	footer := []jira.ADF{jira.Link("Full breakdown in line-item →", link)}
 	if r.UnpricedCalls > 0 {
-		footer = fmt.Sprintf("%d calls on models with no price yet aren't included. ", r.UnpricedCalls) + footer
+		footer = append([]jira.ADF{jira.Text(fmt.Sprintf("%d calls on models with no price yet aren't included. ", r.UnpricedCalls))}, footer...)
 	}
-	return jira.Doc(append(blocks, jira.Paragraph(jira.Text(footer)))...)
+	return jira.Doc(append(blocks, jira.Paragraph(footer...))...)
+}
+
+// tokenRows lists the token types that cost something. Thinking is shown
+// inside output, which is how it's billed.
+func tokenRows(t cost.TokenTypes, total int64) [][]string {
+	output := "Output"
+	if t.Thinking.CostPUSD > 0 {
+		output = fmt.Sprintf("Output (thinking %s)", api.USD(t.Thinking.CostPUSD))
+	}
+	lines := []struct {
+		name string
+		cost int64
+	}{
+		{"Input", t.Input.CostPUSD},
+		{"Cache write (5 min)", t.CacheWrite5m.CostPUSD},
+		{"Cache write (1 hour)", t.CacheWrite1h.CostPUSD},
+		{"Cache read", t.CacheRead.CostPUSD},
+		{output, t.Output.CostPUSD},
+		{"Web searches", t.WebSearch.CostPUSD},
+	}
+	var rows [][]string
+	for _, l := range lines {
+		if l.cost > 0 {
+			rows = append(rows, []string{l.name, api.USD(l.cost), share(l.cost, total)})
+		}
+	}
+	return rows
 }
 
 func label(category string) string {
@@ -57,16 +70,11 @@ func label(category string) string {
 }
 
 func share(part, total int64) string {
-	if total == 0 {
+	switch {
+	case total == 0:
 		return "–"
+	case part > 0 && 100*part < total:
+		return "<1%"
 	}
 	return fmt.Sprintf("%.0f%%", 100*float64(part)/float64(total))
-}
-
-func count(n int64) string {
-	s := fmt.Sprint(n)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
 }

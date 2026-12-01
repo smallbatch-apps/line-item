@@ -125,6 +125,8 @@ type UsageEvent struct {
 	Speed              string
 	InferenceGeo       string
 	PriceTier          pgtype.Text
+	Effort             string
+	ThinkingTokens     int64
 }
 
 type UsageShare struct {

@@ -67,7 +67,11 @@ func (s *Service) onStatusChange(ctx context.Context, conn dbq.TrackerConnection
 	if err != nil {
 		return err
 	}
-	if err := c.AddComment(ctx, issue.Key, timelineComment(report, from, to)); err != nil {
+	slug, err := dbq.New(s.db).OrgSlug(ctx, conn.OrgID)
+	if err != nil {
+		return err
+	}
+	if err := c.AddComment(ctx, issue.Key, timelineComment(report, from, to, s.appURL+"/orgs/"+slug)); err != nil {
 		return fmt.Errorf("posting the cost comment: %w", err)
 	}
 	// The comment is the record of the transition; the field is a running

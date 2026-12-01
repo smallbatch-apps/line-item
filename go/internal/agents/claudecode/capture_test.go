@@ -80,6 +80,9 @@ func TestSession(t *testing.T) {
 			t.Errorf("%s: work item/repo = %q/%q", c.id, r.WorkItemKey, r.Repo)
 		}
 	}
+	if m1 := got["msg_1"]; m1.Effort != "high" || m1.ThinkingTokens != 12 {
+		t.Errorf("msg_1 effort/thinking = %q/%d, want high/12", m1.Effort, m1.ThinkingTokens)
+	}
 	if got["msg_1"].OutputTokens != 40 || got["msg_2"].OutputTokens != 90 {
 		t.Errorf("last row should win for output tokens")
 	}

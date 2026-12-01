@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LineItem: know what your AI coding costs</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F3}
+a{color:#2448C9}a:hover{color:#1A3596}
+.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #16181D; background: #F6F6F3">
+
+  <header style="background: #16181D; color: #F6F6F3">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-top: 20px; padding-bottom: 20px">
+      <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7EA0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>LineItem
+      </div>
+      <nav aria-label="Site" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; font-size: 14px">
+        <a href="#how" style="color: #B9BDC8; text-decoration: none">How it works</a>
+        <a href="#see" style="color: #B9BDC8; text-decoration: none">Features</a>
+        <a href="#privacy" style="color: #B9BDC8; text-decoration: none">Privacy</a>
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #4A4F5C; color: #FFFFFF; text-decoration: none; font-weight: 600">Sign in</a>
+      </nav>
+    </div>
+  </header>
+
+  <section style="background: #16181D; color: #F6F6F3; padding: 72px 0 96px">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
+      <div style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+        <span class="num" style="font-size: 13px; color: #7EA0FF">For teams coding with AI agents</span>
+        <h1 aria-label="Track, manage and reduce AI coding agent usage in Jira and Linear" style="margin: 0; font-size: 56px; line-height: 1.08; font-weight: 700; letter-spacing: -0.025em; min-height: 182px"><span aria-hidden="true">{{h.verb}} <span style="color: #7EA0FF">{{h.agent}}</span> {{h.noun}}<sc-if value="{{h.hasTracker}}" hint-placeholder-val="{{ true }}"> in <span style="color: #F0A04B">{{h.tracker}}</span></sc-if>.</span></h1>
+        <p style="margin: 0; font-size: 19px; line-height: 1.6; color: #B9BDC8; max-width: 540px">Know what every feature costs to build with AI. LineItem puts the cost on the ticket automatically and shows where the money goes, so you can plan, report and spend less.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px">
+          <a href="Signup.dc.html" style="display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 10px; background: #2448C9; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px">Get started</a>
+          <a href="#how" style="display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 10px; border: 1px solid #4A4F5C; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px">See how it works</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #8E93A0">Set up in minutes. Nothing changes in how your team works.</p>
+      </div>
+      <div style="flex: 1 1 420px; min-width: 0; background: #22252D; border: 1px solid #343844; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 13px; color: #B9BDC8"><span><span class="num">PROJ-214</span> · In Progress → QA</span><span>Posted on the ticket</span></div>
+        <div class="num" style="font-size: 34px; font-weight: 500">$31.40 <span style="font-family: Inter, sans-serif; font-size: 14px; font-weight: 400; color: #B9BDC8">so far</span></div>
+        <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px" role="img" aria-label="Development 58%, testing 22%, planning and research 14%, code review 6%"><div style="width: 58%; background: #7EA0FF"></div><div style="width: 22%; background: #F0A04B"></div><div style="width: 14%; background: #4FC1AE"></div><div style="width: 6%; background: #B9BDC8"></div></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; font-size: 14px">
+          <sc-for list="{{split}}" as="c" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; gap: 8px"><span style="display: inline-flex; align-items: center; gap: 8px; color: #D5D8DF"><span aria-hidden="true" style="{{c.dot}}"></span>{{c.name}}</span><span class="num">{{c.amount}}</span></div>
+          </sc-for>
+        </div>
+        <p style="margin: 0; font-size: 12px; color: #8E93A0">Sample. A new update is posted each time the ticket moves, so it keeps a running cost history.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Works with" style="border-bottom: 1px solid #E2E3DE; background: #FFFFFF">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 16px 48px; padding-top: 24px; padding-bottom: 24px; align-items: center; font-size: 14px">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="color: #5A5F6B; font-weight: 500">Agents</span><span style="padding: 6px 12px; border-radius: 999px; background: #E6ECFF; color: #1A3596; font-weight: 600">Claude Code</span><span style="padding: 6px 12px; border-radius: 999px; border: 1px dashed #D6D7D2; color: #5A5F6B">Codex · next</span><span style="padding: 6px 12px; border-radius: 999px; border: 1px dashed #D6D7D2; color: #5A5F6B">Gemini CLI · next</span></div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="color: #5A5F6B; font-weight: 500">Trackers</span><span style="padding: 6px 12px; border-radius: 999px; background: #FFF0DD; color: #8A4B0B; font-weight: 600">Jira</span><span style="padding: 6px 12px; border-radius: 999px; background: #FFF0DD; color: #8A4B0B; font-weight: 600">Linear</span></div>
+    </div>
+  </section>
+
+  <section style="padding: 96px 0 0">
+    <div class="wrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px">
+      <sc-for list="{{problems}}" as="p" hint-placeholder-count="3">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <h2 style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.01em">{{p.q}}</h2>
+          <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #5A5F6B">{{p.a}}</p>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="how" style="padding: 96px 0">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 44px">
+      <div style="display: flex; flex-direction: column; gap: 12px; max-width: 860px">
+        <h2 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">Up and running in minutes</h2>
+        <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #5A5F6B">No timesheets, no tagging, no change to how anyone works. Set it up once and the costs follow the work.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+        <sc-for list="{{steps}}" as="s" hint-placeholder-count="3">
+          <div style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span class="num" style="width: 32px; height: 32px; flex: none; border-radius: 8px; background: #E6ECFF; color: #1A3596; display: flex; align-items: center; justify-content: center; font-weight: 500">{{s.n}}</span>
+              <h3 style="margin: 0; font-size: 19px; font-weight: 600">{{s.title}}</h3>
+            </div>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #5A5F6B">{{s.body}}</p>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <section id="see" style="background: #FFFFFF; border-top: 1px solid #E2E3DE; border-bottom: 1px solid #E2E3DE; padding: 96px 0">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 44px">
+      <div style="display: flex; flex-direction: column; gap: 12px; max-width: 860px">
+        <h2 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">On the ticket, and in the dashboard</h2>
+        <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #5A5F6B">See and track costs on the ticket directly, or open the dashboard for the details and the places you could be spending less.</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 24px">
+        <div style="flex: 1 1 420px; min-width: 0; border: 1px solid #E2E3DE; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px; background: #FBFBF9">
+          <span style="font-size: 13px; font-weight: 600; color: #8A4B0B">On the ticket</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Cost lives with the work</h3>
+          <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.8; color: #3B3F49">
+            <li>The running total on every ticket, updated as it moves</li>
+            <li>What it went on: building, testing, research or review</li>
+            <li>A history that shows what rework and QA bounces cost</li>
+          </ul>
+        </div>
+        <div style="flex: 1 1 420px; min-width: 0; border: 1px solid #E2E3DE; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 14px; background: #FBFBF9">
+          <span style="font-size: 13px; font-weight: 600; color: #1A3596">In the dashboard</span>
+          <h3 style="margin: 0; font-size: 22px; font-weight: 700">Details and savings</h3>
+          <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 1.8; color: #3B3F49">
+            <li>Spend across the team, by ticket, epic and period</li>
+            <li>Optimization opportunities, like tickets where testing or research is eating the budget</li>
+            <li>Unassigned spend, so no AI work goes unaccounted for</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" style="padding: 96px 0">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 48px">
+      <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -0.02em">Your code stays yours</h2>
+        <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #5A5F6B">LineItem only needs usage numbers to work out cost. Prompts, code and commands never leave the developer's machine.</p>
+      </div>
+      <div style="flex: 1 1 480px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+        <div style="background: #E7F3EC; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #1E6B43">Shared with LineItem</h3>
+          <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; color: #1E6B43">
+            <li>Usage amounts</li><li>Type of work</li><li>Ticket key</li><li>Timestamps</li>
+          </ul>
+        </div>
+        <div style="background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+          <h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #3B3F49">Never shared</h3>
+          <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.8; color: #3B3F49">
+            <li>Prompts</li><li>Code</li><li>Commands</li><li>Ticket text</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding: 0 0 96px">
+    <div class="wrap">
+      <div style="background: #2448C9; color: #FFFFFF; border-radius: 18px; padding: 56px 48px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center">
+        <div style="display: flex; flex-direction: column; gap: 10px; max-width: 620px">
+          <h2 style="margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -0.02em">See what your next ticket costs.</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #DCE4FF">Create an org, invite your team, connect your tracker. Costs show up on the next ticket that moves.</p>
+        </div>
+        <a href="Signup.dc.html" style="display: inline-flex; align-items: center; height: 52px; padding: 0 26px; border-radius: 10px; background: #FFFFFF; color: #1A3596; text-decoration: none; font-weight: 600; font-size: 16px">Get started</a>
+      </div>
+    </div>
+  </section>
+
+  <footer style="border-top: 1px solid #E2E3DE">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 28px; padding-bottom: 28px; font-size: 13px; color: #5A5F6B">
+      <span>LineItem</span>
+      <span>Claude Code · Jira · Linear</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3200}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { i: 0 }; }
+componentDidMount() { this.t = setInterval(() => this.setState({ i: (this.state.i + 1) % 6 }), 2600); }
+componentWillUnmount() { clearInterval(this.t); }
+renderVals() {
+const heads = [
+  ['Track', 'Claude Code', 'costs', 'Jira'],
+  ['Manage', 'agent', 'spend', ''],
+  ['Understand', 'Claude Code', 'usage', 'Linear'],
+  ['Reduce', 'Codex', 'costs', 'Linear'],
+  ['Track', 'agent', 'usage', 'Jira'],
+  ['Manage', 'Claude Code', 'spend', '']
+].map(([verb, agent, noun, tracker]) => ({ verb, agent, noun, tracker, hasTracker: !!tracker }));
+const dot = (c) => 'width: 8px; height: 8px; border-radius: 2px; flex: none; background: ' + c;
+return {
+  h: heads[this.state.i],
+  split: [
+    { name: 'Development', amount: '$18.22', dot: dot('#7EA0FF') },
+    { name: 'Testing', amount: '$6.91', dot: dot('#F0A04B') },
+    { name: 'Planning / research', amount: '$4.40', dot: dot('#4FC1AE') },
+    { name: 'Code review', amount: '$1.87', dot: dot('#B9BDC8') }
+  ],
+  problems: [
+    { q: 'What did that feature cost?', a: 'AI spend arrives as one bill at the end of the month. LineItem breaks it down to the ticket, so you know what each piece of work cost.' },
+    { q: 'Where is the money going?', a: 'See whether spend goes on building, testing or research, and catch the tickets that cost far more than they should.' },
+    { q: 'What will the next one cost?', a: 'Estimate and budget new work from what similar tickets actually cost, not from guesses.' }
+  ],
+  steps: [
+    { n: '1', title: 'Connect your tracker', body: 'An admin creates your org and connects Jira or Linear in a couple of clicks.' },
+    { n: '2', title: 'Add your team', body: 'Send an invite link. Each developer installs a small plugin and signs in once.' },
+    { n: '3', title: 'Work as usual', body: 'Costs follow the branch to the ticket and appear every time it changes status.' }
+  ]
+};
+}
+}
+</script>
+</body>
+</html>

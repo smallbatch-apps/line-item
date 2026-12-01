@@ -34,6 +34,8 @@ func Store(ctx context.Context, q *dbq.Queries, org, user pgtype.UUID, recs []re
 			CacheReadTokens:    r.CacheReadTokens,
 			WebSearchRequests:  r.WebSearchRequests,
 			WebFetchRequests:   r.WebFetchRequests,
+			Effort:             r.Effort,
+			ThinkingTokens:     r.ThinkingTokens,
 		}
 		if priced {
 			p.PriceTier = pgtype.Text{String: tier, Valid: true}

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start your LineItem trial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F6F3}
+a{color:#2448C9}a:hover{color:#1A3596}
+.num{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #16181D; background: #F6F6F3">
+
+  <header style="background: #16181D; color: #F6F6F3">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding-top: 20px; padding-bottom: 20px">
+      <a href="Landing.dc.html" style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: #F6F6F3; text-decoration: none">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7EA0FF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"/><path d="M17 15l3 3-3 3"/></svg>LineItem
+      </a>
+      <p style="margin: 0; font-size: 14px; color: #B9BDC8">Already have an account? <a href="Main.dc.html" style="color: #FFFFFF; font-weight: 600">Sign in</a></p>
+    </div>
+  </header>
+
+  <section style="padding: 64px 0 40px">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center">
+      <h1 style="margin: 0; font-size: 44px; font-weight: 700; letter-spacing: -0.02em">Start your free trial</h1>
+      <p style="margin: 0; font-size: 18px; line-height: 1.6; color: #5A5F6B; max-width: 720px">Every plan starts with a [N]-day trial of everything. Pick the plan you expect to use; you can change it any time.</p>
+      <div role="group" aria-label="Billing period" style="display: inline-flex; margin-top: 12px; padding: 4px; border-radius: 10px; background: #ECECE7; gap: 4px">
+        <button type="button" onClick="{{monthly}}" style="{{mStyle}}">Monthly</button>
+        <button type="button" onClick="{{yearly}}" style="{{yStyle}}">Yearly · save [X]%</button>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding: 0 0 64px">
+    <div class="wrap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; align-items: stretch">
+      <sc-for list="{{plans}}" as="p" hint-placeholder-count="3">
+        <div style="{{p.card}}">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+            <h2 style="margin: 0; font-size: 20px; font-weight: 700">{{p.name}}</h2>
+            <sc-if value="{{p.popular}}" hint-placeholder-val="{{ false }}"><span style="padding: 3px 10px; border-radius: 999px; background: #E6ECFF; color: #1A3596; font-size: 12px; font-weight: 600">Most teams</span></sc-if>
+          </div>
+          <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5A5F6B; min-height: 46px">{{p.blurb}}</p>
+          <div style="display: flex; align-items: baseline; gap: 6px"><span class="num" style="font-size: 34px; font-weight: 500">{{p.price}}</span><span style="font-size: 14px; color: #5A5F6B">{{p.unit}}</span></div>
+          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #3B3F49; flex: 1">
+            <sc-for list="{{p.items}}" as="it" hint-placeholder-count="4">
+              <li style="display: flex; gap: 10px; align-items: flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1E6B43" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l5 5 9-10"/></svg>{{it}}</li>
+            </sc-for>
+          </ul>
+          <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.selected}}" style="{{p.btn}}">{{p.cta}}</button>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="account" style="padding: 0 0 80px">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; gap: 24px">
+      <div style="flex: 1 1 420px; min-width: 0; background: #16181D; color: #F6F6F3; border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 20px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 13px; color: #7EA0FF; font-weight: 600">{{chosen}} plan · [N]-day free trial</span>
+          <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Create your account</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #B9BDC8">Sign up with the account your team already uses. LineItem never stores a password.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; border-radius: 10px; background: #FFFFFF; color: #16181D; text-decoration: none; font-weight: 600; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4l-4 8 4 8M16 4l4 8-4 8"/></svg>Sign up with GitHub</a>
+          <a href="Main.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 10px; height: 48px; border-radius: 10px; border: 1px solid #4A4F5C; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 15px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 12h7"/></svg>Sign up with Google</a>
+        </div>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #8E93A0">[Card required or not during trial]. By signing up you agree to the [Terms] and [Privacy policy]. Joining a teammate's org? Use the invite link they sent instead.</p>
+      </div>
+      <div style="flex: 1 1 520px; min-width: 0; background: #FFFFFF; border: 1px solid #E2E3DE; border-radius: 16px; padding: 36px; display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-size: 24px; font-weight: 700">Getting started</h2>
+          <p style="margin: 0; font-size: 15px; color: #5A5F6B">From sign-up to your first ticket cost, usually in one sitting.</p>
+        </div>
+        <ol style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 18px">
+          <sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+            <li style="display: flex; gap: 14px; align-items: flex-start">
+              <span class="num" style="width: 28px; height: 28px; flex: none; border-radius: 8px; background: #E6ECFF; color: #1A3596; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 500">{{s.n}}</span>
+              <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+                <span style="font-size: 15px; font-weight: 600">{{s.title}} <span style="font-weight: 400; color: #6B707C; font-size: 13px">· {{s.who}}</span></span>
+                <span style="font-size: 14px; line-height: 1.55; color: #5A5F6B">{{s.body}}</span>
+              </div>
+            </li>
+          </sc-for>
+        </ol>
+        <div style="background: #16181D; border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; overflow-x: auto">
+          <span class="num" style="font-size: 12px; color: #8E93A0"># each developer, once, in the repo</span>
+          <span class="num" style="font-size: 13px; color: #F6F6F3; white-space: nowrap">claude plugin install line-item --scope project</span>
+          <span class="num" style="font-size: 13px; color: #F6F6F3; white-space: nowrap">line-item login</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="background: #FFFFFF; border-top: 1px solid #E2E3DE; padding: 72px 0">
+    <div class="wrap" style="display: flex; flex-direction: column; gap: 32px">
+      <h2 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.01em">Questions</h2>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px 48px">
+        <sc-for list="{{faq}}" as="f" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <h3 style="margin: 0; font-size: 17px; font-weight: 600">{{f.q}}</h3>
+            <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #5A5F6B">{{f.a}}</p>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+
+  <footer style="border-top: 1px solid #E2E3DE">
+    <div class="wrap" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; padding-top: 28px; padding-bottom: 28px; font-size: 13px; color: #5A5F6B">
+      <span>LineItem</span>
+      <span>Claude Code · Jira · Linear</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2100}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { plan: 'team', yearly: false }; }
+renderVals() {
+const y = this.state.yearly;
+const tab = (on) => 'height: 36px; padding: 0 16px; border: 0; border-radius: 8px; font: 600 14px Inter, sans-serif; cursor: pointer; ' + (on ? 'background: #FFFFFF; color: #16181D' : 'background: transparent; color: #5A5F6B');
+const defs = [
+  { id: 'starter', name: 'Starter', blurb: 'For a small team trying LineItem on one project.', price: '[PRICE]', unit: y ? 'per developer / month, billed yearly' : 'per developer / month', items: ['Up to [N] developers', 'Cost on every ticket in Jira or Linear', 'Team dashboard', 'Unassigned spend'] },
+  { id: 'team', name: 'Team', popular: true, blurb: 'For teams that want to plan and reduce AI spend.', price: '[PRICE]', unit: y ? 'per developer / month, billed yearly' : 'per developer / month', items: ['Everything in Starter', 'Unlimited developers', 'Optimization opportunities', 'Spend by epic and period', 'Several orgs per account'] },
+  { id: 'enterprise', name: 'Enterprise', blurb: 'For larger organizations with security and billing needs.', price: 'Custom', unit: 'talk to us', items: ['Everything in Team', 'SSO and audit log [confirm]', 'Self-hosting [later]', 'Invoice billing'] }
+];
+const plans = defs.map((d) => {
+  const sel = this.state.plan === d.id;
+  return Object.assign({}, d, {
+    popular: !!d.popular,
+    selected: sel ? 'true' : 'false',
+    cta: d.id === 'enterprise' ? (sel ? 'Selected · we’ll be in touch' : 'Contact sales') : (sel ? 'Selected' : 'Choose ' + d.name),
+    pick: () => this.setState({ plan: d.id }),
+    card: 'background: #FFFFFF; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 18px; border: ' + (sel ? '2px solid #2448C9' : '1px solid #E2E3DE'),
+    btn: 'height: 44px; border-radius: 10px; font: 600 15px Inter, sans-serif; cursor: pointer; ' + (sel ? 'border: 0; background: #2448C9; color: #FFFFFF' : 'border: 1px solid #D6D7D2; background: #FFFFFF; color: #16181D')
+  });
+});
+return {
+  plans,
+  chosen: defs.find((d) => d.id === this.state.plan).name,
+  mStyle: tab(!y), yStyle: tab(y),
+  monthly: () => this.setState({ yearly: false }),
+  yearly: () => this.setState({ yearly: true }),
+  steps: [
+    { n: '1', title: 'Sign up and create your org', who: 'admin', body: 'Use GitHub or Google, then name your org. You become its admin.' },
+    { n: '2', title: 'Connect your tracker', who: 'admin', body: 'Connect Jira or Linear. LineItem only needs permission to comment on tickets.' },
+    { n: '3', title: 'Invite your team', who: 'admin', body: 'Create an invite link and send it. Links are single use and expire.' },
+    { n: '4', title: 'Install the plugin', who: 'each developer', body: 'Two commands, once per repo. Then work as usual: costs follow the branch to the ticket.' }
+  ],
+  faq: [
+    { q: 'What happens when the trial ends?', a: '[What happens: e.g. pick a plan to keep going, or the org pauses and keeps its data for N days.]' },
+    { q: 'Who counts as a developer?', a: '[Billing unit: e.g. anyone who sent usage in the billing period, not every invited member.]' },
+    { q: 'Which agents and trackers work?', a: 'Claude Code today, with Codex and Gemini CLI next. Jira and Linear for trackers.' },
+    { q: 'Does LineItem see our code?', a: 'No. Only usage amounts, the type of work and the ticket key are sent. Prompts, code and commands stay on the developer’s machine.' }
+  ]
+};
+}
+}
+</script>
+</body>
+</html>

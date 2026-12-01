@@ -13,6 +13,7 @@ type row struct {
 	GitBranch      string          `json:"gitBranch"`
 	Timestamp      time.Time       `json:"timestamp"`
 	PermissionMode string          `json:"permissionMode"`
+	Effort         string          `json:"effort"`
 	Message        json.RawMessage `json:"message"`
 	ToolUseResult  json.RawMessage `json:"toolUseResult"`
 }
@@ -37,8 +38,11 @@ type block struct {
 }
 
 type usage struct {
-	InputTokens              int64 `json:"input_tokens"`
-	OutputTokens             int64 `json:"output_tokens"`
+	InputTokens         int64 `json:"input_tokens"`
+	OutputTokens        int64 `json:"output_tokens"`
+	OutputTokensDetails struct {
+		ThinkingTokens int64 `json:"thinking_tokens"`
+	} `json:"output_tokens_details"`
 	CacheReadInputTokens     int64 `json:"cache_read_input_tokens"`
 	CacheCreationInputTokens int64 `json:"cache_creation_input_tokens"`
 	CacheCreation            *struct {

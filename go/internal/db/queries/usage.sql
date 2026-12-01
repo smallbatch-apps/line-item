@@ -11,11 +11,13 @@ INSERT INTO usage_events (
     input_tokens, output_tokens, cache_write_5m_tokens, cache_write_1h_tokens,
     cache_read_tokens, web_search_requests, web_fetch_requests,
     price_tier, rate_input, rate_output, rate_cache_write_5m, rate_cache_write_1h,
-    rate_cache_read, rate_web_search, output_cost, web_search_cost
+    rate_cache_read, rate_web_search, output_cost, web_search_cost,
+    effort, thinking_tokens
 ) VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15,
     $16, $17, $18, $19, $20, $21, $22,
-    $23, $24, $25, $26, $27, $28, $29, $30, $31
+    $23, $24, $25, $26, $27, $28, $29, $30, $31,
+    $32, $33
 )
 ON CONFLICT (org_id, id) DO UPDATE SET
     user_id = EXCLUDED.user_id,
@@ -47,6 +49,8 @@ ON CONFLICT (org_id, id) DO UPDATE SET
     rate_web_search = EXCLUDED.rate_web_search,
     output_cost = EXCLUDED.output_cost,
     web_search_cost = EXCLUDED.web_search_cost,
+    effort = EXCLUDED.effort,
+    thinking_tokens = EXCLUDED.thinking_tokens,
     received_at = now();
 
 -- name: DeleteShares :exec
@@ -127,12 +131,14 @@ SELECT coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
        coalesce(sum(cache_write_1h_tokens), 0)::bigint AS cache_write_1h_tokens,
        coalesce(sum(cache_read_tokens), 0)::bigint AS cache_read_tokens,
        coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
+       coalesce(sum(thinking_tokens), 0)::bigint AS thinking_tokens,
        coalesce(sum(web_search_requests), 0)::bigint AS web_search_requests,
        coalesce(sum(input_tokens * rate_input), 0)::bigint AS input_cost,
        coalesce(sum(cache_write_5m_tokens * rate_cache_write_5m), 0)::bigint AS cache_write_5m_cost,
        coalesce(sum(cache_write_1h_tokens * rate_cache_write_1h), 0)::bigint AS cache_write_1h_cost,
        coalesce(sum(cache_read_tokens * rate_cache_read), 0)::bigint AS cache_read_cost,
        coalesce(sum(output_cost), 0)::bigint AS output_cost,
+       coalesce(sum(thinking_tokens * rate_output), 0)::bigint AS thinking_cost,
        coalesce(sum(web_search_cost), 0)::bigint AS web_search_cost
 FROM usage_events
 WHERE org_id = @org_id AND work_item_key = ANY(@keys::text[]);

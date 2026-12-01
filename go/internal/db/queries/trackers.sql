@@ -71,3 +71,6 @@ SELECT key::text FROM up WHERE key <> @key::text;
 -- name: KeysWithUsageSince :many
 SELECT DISTINCT work_item_key FROM usage_events
 WHERE org_id = $1 AND received_at > $2 AND work_item_key <> '';
+
+-- name: OrgSlug :one
+SELECT slug FROM orgs WHERE id = $1;

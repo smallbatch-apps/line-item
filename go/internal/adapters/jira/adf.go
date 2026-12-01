@@ -20,6 +20,10 @@ func Bold(s string) ADF {
 	return ADF{"type": "text", "text": s, "marks": []ADF{{"type": "strong"}}}
 }
 
+func Link(s, href string) ADF {
+	return ADF{"type": "text", "text": s, "marks": []ADF{{"type": "link", "attrs": ADF{"href": href}}}}
+}
+
 func Heading(level int, s string) ADF {
 	return ADF{"type": "heading", "attrs": ADF{"level": level}, "content": []ADF{Text(s)}}
 }
