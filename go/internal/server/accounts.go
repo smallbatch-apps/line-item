@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -318,4 +319,30 @@ func (s *Server) getWorkItems(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 	writeJSON(w, map[string]any{"work_items": out})
+}
+
+// getCategories is the org's all-time spend split by category, input shares
+// and output alike, so cache reads count toward what the context held.
+func (s *Server) getCategories(w http.ResponseWriter, r *http.Request) {
+	org, ok := s.orgFor(w, r)
+	if !ok {
+		return
+	}
+	rows, err := dbq.New(s.db).CostByCategory(r.Context(), org.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	type line struct {
+		Name     string `json:"name"`
+		CostPUSD int64  `json:"cost_pusd"`
+	}
+	out := []line{}
+	var total int64
+	for _, row := range rows {
+		out = append(out, line{Name: row.Category, CostPUSD: row.Cost})
+		total += row.Cost
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].CostPUSD > out[j].CostPUSD })
+	writeJSON(w, map[string]any{"categories": out, "total_pusd": total})
 }

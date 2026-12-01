@@ -37,6 +37,8 @@
   --color-cat-test: #e08a2e;
   --color-cat-planning: #7fa1f5;
   --color-cat-lint: #b9bdc8;
+  --color-cat-review: #8a5a1e;
+  --color-cat-exploration: #2f8f80;
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;

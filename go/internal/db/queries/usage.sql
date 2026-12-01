@@ -59,7 +59,7 @@ INSERT INTO usage_shares (
 ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 
 -- name: CostByCategory :many
-SELECT category, sum(cost)::bigint AS cost FROM (
+SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT s.category, s.cost FROM usage_shares s WHERE s.org_id = @org_id
     UNION ALL
     SELECT e.output_category, e.output_cost + e.web_search_cost FROM usage_events e WHERE e.org_id = @org_id

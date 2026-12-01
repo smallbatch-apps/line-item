@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${mono.variable} h-full antialiased`}>
+      <head>
+        {/* Font Awesome Kit (Web Fonts + CSS); see .font-awesome.md */}
+        <link rel="stylesheet" href="https://kit.fontawesome.com/21488cb9cb.css" crossOrigin="anonymous" />
+      </head>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

@@ -11,7 +11,7 @@ type Props = { org: OrgSummary; orgs: OrgSummary[]; user: User };
 export function Sidebar({ org, orgs, user }: Props) {
   const base = `/orgs/${org.slug}`;
   return (
-    <nav aria-label="Main" className="flex max-w-full grow basis-55 flex-col gap-1 border-r border-line bg-surface-muted px-4 py-6">
+    <nav aria-label="Main" className="flex w-full flex-none flex-col gap-1 border-b border-line bg-surface-muted px-4 py-6 md:w-60 md:border-r md:border-b-0">
       <div className="px-3 pb-5">
         <Wordmark />
       </div>

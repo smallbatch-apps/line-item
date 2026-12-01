@@ -13,9 +13,9 @@ export default async function OrgLayout(props: LayoutProps<"/orgs/[slug]">) {
     notFound();
   }
   return (
-    <div className="flex min-h-screen flex-wrap">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <Sidebar org={org} orgs={session.orgs} user={session.user} />
-      <main className="flex min-w-0 max-w-305 grow-999 basis-140 flex-col gap-7 px-10 pt-8 pb-12">{props.children}</main>
+      <main className="flex min-w-0 max-w-305 flex-1 flex-col gap-7 px-6 pt-8 pb-12 md:px-10">{props.children}</main>
     </div>
   );
 }

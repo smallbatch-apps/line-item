@@ -1,8 +1,9 @@
-// The sign-in page's illustration of a cost comment. Sample data only.
+// The sign-in page's illustration: an example of one work item's cost by
+// category, the same breakdown the Costs page and tracker comments show.
 const split = [
   { name: "Development", pct: 58, bar: "grow-58 bg-cat-development" },
-  { name: "Tests", pct: 22, bar: "grow-22 bg-cat-test" },
-  { name: "Planning", pct: 14, bar: "grow-14 bg-cat-planning" },
+  { name: "Test execution", pct: 22, bar: "grow-22 bg-cat-test" },
+  { name: "Exploration", pct: 14, bar: "grow-14 bg-cat-exploration" },
   { name: "Other", pct: 6, bar: "grow-6 bg-cat-lint" },
 ];
 
@@ -10,13 +11,15 @@ export function SampleComment() {
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-hero-line bg-hero-card p-5 text-sm">
       <div className="flex justify-between text-hero-text">
-        <span>PROJ-214 · In Progress → QA</span>
-        <span className="num">line-item</span>
+        <span>
+          <span className="num">PROJ-214</span> · Retry webhook delivery
+        </span>
+        <span>Example</span>
       </div>
       <div className="num text-2xl font-semibold">
         $31.40 <span className="font-sans text-sm font-normal text-hero-text">so far</span>
       </div>
-      <div className="flex h-2 overflow-hidden rounded">
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded">
         {split.map((s) => (
           <div key={s.name} className={`basis-0 ${s.bar}`} />
         ))}

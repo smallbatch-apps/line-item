@@ -28,7 +28,7 @@ export default async function Login(props: PageProps<"/login">) {
           </p>
           <SampleComment />
         </div>
-        <p className="text-caption text-faint">Sample cost comment, as posted to a ticket.</p>
+        <p className="text-caption text-faint">An example work item's cost by category. line-item shows this split for your whole org on the Costs page, and per ticket in your tracker.</p>
       </section>
       <section className="flex min-w-0 grow basis-120 items-center justify-center px-8 py-14">
         <div className="flex w-full max-w-100 flex-col gap-7">

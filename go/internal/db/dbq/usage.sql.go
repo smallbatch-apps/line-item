@@ -12,7 +12,7 @@ import (
 )
 
 const costByCategory = `-- name: CostByCategory :many
-SELECT category, sum(cost)::bigint AS cost FROM (
+SELECT category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     SELECT s.category, s.cost FROM usage_shares s WHERE s.org_id = $1
     UNION ALL
     SELECT e.output_category, e.output_cost + e.web_search_cost FROM usage_events e WHERE e.org_id = $1

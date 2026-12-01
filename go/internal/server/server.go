@@ -64,6 +64,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/orgs/{slug}/invites", s.sessioned(s.postInvite))
 	mux.Handle("GET /v1/orgs/{slug}/tokens", s.sessioned(s.getTokens))
 	mux.Handle("GET /v1/orgs/{slug}/work-items", s.sessioned(s.getWorkItems))
+	mux.Handle("GET /v1/orgs/{slug}/categories", s.sessioned(s.getCategories))
 	mux.Handle("DELETE /v1/tokens/{id}", s.sessioned(s.deleteToken))
 	mux.HandleFunc("GET /v1/invites/{token}", s.getInvite)
 	mux.Handle("POST /v1/invites/{token}/accept", s.sessioned(s.postAcceptInvite))
