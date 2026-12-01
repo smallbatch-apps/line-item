@@ -30,7 +30,7 @@ developer machine                    line-item server                 tracker
 Each developer, once per machine:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/smallbatch-apps/line-item/main/install.sh | sh
+curl -fsSL https://lineitem.work/install.sh | sh
 line-item login
 ```
 

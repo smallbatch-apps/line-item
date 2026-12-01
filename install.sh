@@ -3,7 +3,7 @@
 # `assign`) from the latest GitHub release into ~/.local/bin, or
 # $LINE_ITEM_INSTALL_DIR.
 #
-#   curl -fsSL https://raw.githubusercontent.com/smallbatch-apps/line-item/main/install.sh | sh
+#   curl -fsSL https://lineitem.work/install.sh | sh
 set -eu
 
 repo="smallbatch-apps/line-item"
