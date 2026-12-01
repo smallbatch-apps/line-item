@@ -82,8 +82,8 @@ func (s *Service) syncConnection(ctx context.Context, conn dbq.TrackerConnection
 
 // Maintain keeps each connection alive: webhooks expire 30 days after
 // registration, and an unused refresh token expires after 90 days, so the
-// daily refresh call also keeps the tokens fresh. A changed project list, or
-// a changed public address, means re-registering the webhook.
+// daily refresh call also keeps the tokens fresh. A changed project list
+// means re-registering the webhook so new projects are covered.
 func (s *Service) Maintain(ctx context.Context) {
 	q := dbq.New(s.db)
 	conns, err := q.AllConnections(ctx)
@@ -103,7 +103,7 @@ func (s *Service) Maintain(ctx context.Context) {
 			slog.Error("jira maintain", "site", conn.SiteUrl, "err", err)
 			continue
 		}
-		if !sameProjects(projects, conn.WebhookProjects) || len(conn.WebhookIds) == 0 || conn.WebhookUrl != s.webhookURL(conn) {
+		if !sameProjects(projects, conn.WebhookProjects) || len(conn.WebhookIds) == 0 {
 			if err := s.setup(ctx, conn); err != nil {
 				slog.Error("jira maintain: re-register", "site", conn.SiteUrl, "err", err)
 			}

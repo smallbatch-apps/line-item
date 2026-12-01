@@ -90,7 +90,6 @@ type TrackerConnection struct {
 	LastSyncedAt     pgtype.Timestamptz
 	ConnectedBy      pgtype.UUID
 	CreatedAt        pgtype.Timestamptz
-	WebhookUrl       string
 }
 
 type UsageEvent struct {
