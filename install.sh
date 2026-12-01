@@ -25,7 +25,7 @@ base="https://github.com/$repo/releases/latest/download"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-echo "Downloading $name…"
+echo "Downloading ${name}…"
 curl -fsSL -o "$tmp/$name" "$base/$name"
 curl -fsSL -o "$tmp/checksums.txt" "$base/checksums.txt"
 
