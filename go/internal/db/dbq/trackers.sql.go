@@ -12,7 +12,7 @@ import (
 )
 
 const allConnections = `-- name: AllConnections :many
-SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at FROM tracker_connections ORDER BY created_at
+SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at, webhook_url FROM tracker_connections ORDER BY created_at
 `
 
 func (q *Queries) AllConnections(ctx context.Context) ([]TrackerConnection, error) {
@@ -40,6 +40,7 @@ func (q *Queries) AllConnections(ctx context.Context) ([]TrackerConnection, erro
 			&i.LastSyncedAt,
 			&i.ConnectedBy,
 			&i.CreatedAt,
+			&i.WebhookUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -52,7 +53,7 @@ func (q *Queries) AllConnections(ctx context.Context) ([]TrackerConnection, erro
 }
 
 const connectionByID = `-- name: ConnectionByID :one
-SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at FROM tracker_connections WHERE id = $1
+SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at, webhook_url FROM tracker_connections WHERE id = $1
 `
 
 func (q *Queries) ConnectionByID(ctx context.Context, id pgtype.UUID) (TrackerConnection, error) {
@@ -74,12 +75,13 @@ func (q *Queries) ConnectionByID(ctx context.Context, id pgtype.UUID) (TrackerCo
 		&i.LastSyncedAt,
 		&i.ConnectedBy,
 		&i.CreatedAt,
+		&i.WebhookUrl,
 	)
 	return i, err
 }
 
 const connectionForOrg = `-- name: ConnectionForOrg :one
-SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at FROM tracker_connections WHERE org_id = $1 AND tracker = 'jira'
+SELECT id, org_id, tracker, site_url, cloud_id, access_token, refresh_token, token_expires_at, cost_field_id, webhook_ids, webhook_projects, webhook_expires_at, last_synced_at, connected_by, created_at, webhook_url FROM tracker_connections WHERE org_id = $1 AND tracker = 'jira'
 `
 
 func (q *Queries) ConnectionForOrg(ctx context.Context, orgID pgtype.UUID) (TrackerConnection, error) {
@@ -101,6 +103,7 @@ func (q *Queries) ConnectionForOrg(ctx context.Context, orgID pgtype.UUID) (Trac
 		&i.LastSyncedAt,
 		&i.ConnectedBy,
 		&i.CreatedAt,
+		&i.WebhookUrl,
 	)
 	return i, err
 }
@@ -164,7 +167,7 @@ func (q *Queries) RecordDelivery(ctx context.Context, arg RecordDeliveryParams) 
 
 const setConnectionSetup = `-- name: SetConnectionSetup :exec
 UPDATE tracker_connections
-SET cost_field_id = $2, webhook_ids = $3, webhook_projects = $4, webhook_expires_at = $5
+SET cost_field_id = $2, webhook_ids = $3, webhook_projects = $4, webhook_expires_at = $5, webhook_url = $6
 WHERE id = $1
 `
 
@@ -174,6 +177,7 @@ type SetConnectionSetupParams struct {
 	WebhookIds       []int64
 	WebhookProjects  []string
 	WebhookExpiresAt pgtype.Timestamptz
+	WebhookUrl       string
 }
 
 func (q *Queries) SetConnectionSetup(ctx context.Context, arg SetConnectionSetupParams) error {
@@ -183,6 +187,7 @@ func (q *Queries) SetConnectionSetup(ctx context.Context, arg SetConnectionSetup
 		arg.WebhookIds,
 		arg.WebhookProjects,
 		arg.WebhookExpiresAt,
+		arg.WebhookUrl,
 	)
 	return err
 }

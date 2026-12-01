@@ -97,6 +97,7 @@ func (s *Service) setup(ctx context.Context, conn dbq.TrackerConnection) error {
 	}
 	return dbq.New(s.db).SetConnectionSetup(ctx, dbq.SetConnectionSetupParams{
 		ID: conn.ID, CostFieldID: field, WebhookIds: ids, WebhookProjects: projects, WebhookExpiresAt: expires,
+		WebhookUrl: s.webhookURL(conn),
 	})
 }
 

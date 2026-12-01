@@ -14,7 +14,7 @@ import (
 )
 
 // DefaultServer is the hosted line-item server.
-const DefaultServer = "https://server-production-f86af503.up.railway.app"
+const DefaultServer = "https://api.lineitem.work"
 
 type Config struct {
 	URL           string

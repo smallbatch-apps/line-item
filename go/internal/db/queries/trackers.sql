@@ -9,7 +9,7 @@ RETURNING id;
 
 -- name: SetConnectionSetup :exec
 UPDATE tracker_connections
-SET cost_field_id = $2, webhook_ids = $3, webhook_projects = $4, webhook_expires_at = $5
+SET cost_field_id = $2, webhook_ids = $3, webhook_projects = $4, webhook_expires_at = $5, webhook_url = $6
 WHERE id = $1;
 
 -- name: SetWebhookExpiry :exec
