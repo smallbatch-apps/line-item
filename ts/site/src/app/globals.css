@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* Design tokens from docs/design-site/SITE.md. */
+@theme {
+  --color-page: #f6f6f3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #fbfbf9;
+  --color-toggle: #ecece7;
+  --color-ink: #16181d;
+  --color-ink-panel: #22252d;
+  --color-ink-panel-line: #343844;
+  --color-ink-line: #4a4f5c;
+  --color-ink-2: #3b3f49;
+  --color-muted: #5a5f6b;
+  --color-faint: #6b707c;
+  --color-on-dark: #b9bdc8;
+  --color-on-dark-soft: #d5d8df;
+  --color-fine-print: #8e93a0;
+  --color-line: #e2e3de;
+  --color-line-input: #d6d7d2;
+  --color-accent: #2448c9;
+  --color-accent-strong: #1a3596;
+  --color-accent-tint: #e6ecff;
+  --color-accent-soft: #dce4ff;
+  --color-accent-on-dark: #7ea0ff;
+  --color-tracker-on-dark: #f0a04b;
+  --color-tracker-tint: #fff0dd;
+  --color-tracker-ink: #8a4b0b;
+  --color-ok-tint: #e7f3ec;
+  --color-ok-ink: #1e6b43;
+  --color-cat-planning: #4fc1ae;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  --text-fine: 13px;
+  --text-body: 15px;
+  --text-stat: 34px;
+  --text-lead: 19px;
+  --text-card: 22px;
+  --text-subhead: 28px;
+  --text-section: 38px;
+  --text-display: 56px;
+  --text-display-sm: 44px;
+
+  --leading-display: 1.08;
+
+  --radius-button: 10px;
+  --radius-panel: 14px;
+  --radius-banner: 18px;
+}
+
+@layer base {
+  body {
+    background: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  a {
+    color: var(--color-accent);
+  }
+
+  a:hover {
+    color: var(--color-accent-strong);
+  }
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
