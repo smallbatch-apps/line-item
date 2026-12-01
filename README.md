@@ -25,26 +25,56 @@ developer machine                    line-item server                 tracker
 
 **No content leaves the developer's machine.** Records carry IDs, categories, a model name and integer token counts: no prompts, no code, no commands.
 
+## Installing
+
+Each developer, once per machine:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/smallbatch-apps/line-item/main/install.sh | sh
+line-item login
+```
+
+The first installs the CLI into `~/.local/bin`; the second signs you in through the browser at [app.lineitem.work](https://app.lineitem.work) and stores a token for each org you belong to.
+
+Each repo, once, committed so the whole team gets it: add the plugin to `.claude/settings.json`.
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "line-item": { "source": { "source": "github", "repo": "smallbatch-apps/line-item" } }
+  },
+  "enabledPlugins": { "line-item@line-item": true },
+  "env": { "LINE_ITEM_ORG": "your-org" }
+}
+```
+
+`LINE_ITEM_ORG` is only needed if you belong to more than one org. Claude Code offers the plugin to anyone who opens the repo; its hooks then capture usage after every response. The plugin downloads the matching `line-item` binary from this repo's GitHub Releases on first use. A tracker connection is optional: without one, costs are still tracked by work item key on the dashboard.
+
+Branches named with a ticket key (`ABC-123-login`) are attributed automatically. Otherwise, `line-item assign ABC-123`. `line-item status` checks the whole setup.
+
 ## Status
 
-Early development. Local capture works and is tested against real transcripts. The server, web app and Jira adapter are next.
+Running in production at [app.lineitem.work](https://app.lineitem.work): capture with the context ledger, ingest and pricing, the read API and MCP tools, sign-in with orgs and invites, and the Jira adapter. macOS and Linux are supported; Windows isn't yet.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
-| `go/` | Go module: the client binary (`cmd/line-item`) and, soon, the server |
-| `plugin/` | Claude Code plugin: manifest and hooks |
+| `go/` | Go module: the client (`cmd/line-item`) and the server (`cmd/line-item-server`) |
+| `ts/app` | Next.js web app |
+| `plugin/` | Claude Code plugin: manifest, hooks, MCP config, and the launcher in `bin/` |
 | `.claude-plugin/` | Plugin marketplace pointing at `plugin/` |
-| `ts/` | Next.js apps (planned) |
+| `infra/` | Dockerfile and local Postgres |
+| `docs/design/` | Web app design hand-off |
 
 ## Development
 
-Requires Go 1.26.
+Requires Go 1.26 and Docker (for local Postgres).
 
 ```sh
-make test    # go vet + go test
-make build   # builds plugin/bin/line-item
+make test     # go vet + go test (server tests need `make db`)
+make build    # builds plugin/bin/dev/line-item, which the launcher prefers
+make install  # also copies it to ~/.local/bin
 ```
 
 To dogfood the plugin in this repo, add the repo as a local marketplace and install the plugin at local scope:
@@ -54,4 +84,14 @@ claude plugin marketplace add "$PWD"
 claude plugin install line-item@line-item --scope local
 ```
 
-After rebuilding, run `claude plugin update line-item@line-item` so Claude Code picks up the new binary.
+The plugin then runs straight from `plugin/`, and `make build` plus a new session picks up changes.
+
+## Releasing
+
+Bump `version` in `plugin/.claude-plugin/plugin.json`, commit, then tag and push:
+
+```sh
+git tag v0.4.0 && git push origin v0.4.0
+```
+
+The Release workflow checks the tag matches `plugin.json`, runs the tests, builds macOS and Linux binaries, and publishes them with a `checksums.txt` to a GitHub Release.

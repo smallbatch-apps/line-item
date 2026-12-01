@@ -5,11 +5,13 @@ VERSION := $(shell sed -n 's/.*"version": "\(.*\)".*/\1/p' plugin/.claude-plugin
 test:
 	cd go && go vet ./... && go test ./...
 
+# The plugin's launcher (plugin/bin/line-item) prefers this dev build over
+# downloading a release, so local changes take effect in your own sessions.
 build:
-	cd go && go build -ldflags "-X main.version=$(VERSION)" -o ../plugin/bin/line-item ./cmd/line-item
+	cd go && go build -ldflags "-X main.version=$(VERSION)-dev" -o ../plugin/bin/dev/line-item ./cmd/line-item
 
 install: build
-	mkdir -p $(HOME)/.local/bin && cp plugin/bin/line-item $(HOME)/.local/bin/line-item
+	mkdir -p $(HOME)/.local/bin && cp plugin/bin/dev/line-item $(HOME)/.local/bin/line-item
 
 DATABASE_URL ?= postgres://lineitem:lineitem@localhost:5433/lineitem?sslmode=disable
 export DATABASE_URL

@@ -14,6 +14,7 @@ const usage = `usage:
   line-item login [--server URL]   sign in through the browser
   line-item status                 check setup for this repo and branch
   line-item assign <KEY>|--clear   assign the current branch to a work item
+  line-item version                print the version
   line-item mcp                    run the MCP server (started by Claude Code)
   line-item capture [--flush]      Stop/SessionEnd hook (reads the hook payload on stdin)
   line-item session-start          SessionStart hook`
@@ -38,6 +39,8 @@ func main() {
 		err = runLogin(context.Background(), args, os.Stdout)
 	case "status":
 		err = runStatus(context.Background(), os.Stdout)
+	case "version", "--version":
+		fmt.Println(version)
 	case "-h", "--help", "help":
 		fmt.Println(usage)
 	default:

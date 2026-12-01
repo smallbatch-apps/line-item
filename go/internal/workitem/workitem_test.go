@@ -48,7 +48,7 @@ func TestUnassignedNotice(t *testing.T) {
 		t.Errorf("no branch got notice %q", got)
 	}
 	got := r.UnassignedNotice("/repo", "spike/foo")
-	if !strings.Contains(got, `"spike/foo"`) || !strings.Contains(got, "branch.spike/foo.lineitem") {
+	if !strings.Contains(got, `"spike/foo"`) || !strings.Contains(got, "line-item assign") {
 		t.Errorf("unassigned notice = %q", got)
 	}
 }

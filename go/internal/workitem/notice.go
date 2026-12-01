@@ -22,5 +22,5 @@ func (r *Resolver) UnassignedNotice(dir, branch string) string {
 	if branch == "" || r.Resolve(dir, branch) != "" {
 		return ""
 	}
-	return fmt.Sprintf("line-item: branch %q has no work item, so its cost won't reach a ticket. Assign one with: git config branch.%s.lineitem <KEY>", branch, branch)
+	return fmt.Sprintf("line-item: branch %q has no work item, so its cost won't reach a ticket. Assign one with `line-item assign <KEY>`.", branch)
 }

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	"github.com/smallbatch-apps/line-item/go/internal/agents/claudecode"
 	"github.com/smallbatch-apps/line-item/go/internal/config"
@@ -76,8 +77,9 @@ func runCapture(args []string, stdin io.Reader) error {
 	return err
 }
 
-// runSessionStart warns the user, without reaching the model, when the
-// branch has no work item.
+// runSessionStart tells the user, without reaching the model, about anything
+// that stops their usage being attributed: no sign-in, or a branch with no
+// work item.
 func runSessionStart(args []string, stdin io.Reader, stdout io.Writer) error {
 	if err := parseAgent("session-start", args); err != nil {
 		return err
@@ -89,17 +91,24 @@ func runSessionStart(args []string, stdin io.Reader, stdout io.Writer) error {
 	if err := json.NewDecoder(stdin).Decode(&p); err != nil {
 		return fmt.Errorf("reading hook payload: %w", err)
 	}
-	resolver, err := newResolver()
-	if err != nil {
-		return err
+	cfg := config.Load(p.Cwd)
+	var notices []string
+	if cfg.Token == "" {
+		notices = append(notices, "line-item: not signed in, so usage is recorded on this machine but not sent. Run `line-item login` in a terminal.")
 	}
-	msg := resolver.UnassignedNotice(p.Cwd, workitem.CurrentBranch(p.Cwd))
-	if msg == "" {
+	resolver, err := workitem.NewResolver(cfg.BranchPattern)
+	if err != nil {
+		return fmt.Errorf("LINE_ITEM_BRANCH_PATTERN: %w", err)
+	}
+	if msg := resolver.UnassignedNotice(p.Cwd, workitem.CurrentBranch(p.Cwd)); msg != "" {
+		notices = append(notices, msg)
+	}
+	if len(notices) == 0 {
 		return nil
 	}
 	enc := json.NewEncoder(stdout)
 	enc.SetEscapeHTML(false)
-	return enc.Encode(map[string]string{"systemMessage": msg})
+	return enc.Encode(map[string]string{"systemMessage": strings.Join(notices, "\n")})
 }
 
 type claudeCodeHook struct {
