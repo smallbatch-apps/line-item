@@ -67,11 +67,36 @@ type OrgMember struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type Plan struct {
+	Code       string
+	Name       string
+	PriceCents int32
+	SeatLimit  pgtype.Int4
+}
+
+type ProviderProduct struct {
+	Provider  string
+	Plan      string
+	ProductID string
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    pgtype.UUID
 	CreatedAt pgtype.Timestamptz
 	ExpiresAt pgtype.Timestamptz
+}
+
+type Subscription struct {
+	OrgID          pgtype.UUID
+	TrialEndsAt    pgtype.Timestamptz
+	Plan           pgtype.Text
+	Status         string
+	PaidUntil      pgtype.Timestamptz
+	Provider       string
+	CustomerID     string
+	SubscriptionID string
+	UpdatedAt      pgtype.Timestamptz
 }
 
 type TrackerConnection struct {

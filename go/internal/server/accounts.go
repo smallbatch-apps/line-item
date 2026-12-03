@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/smallbatch-apps/line-item/go/internal/apitoken"
+	"github.com/smallbatch-apps/line-item/go/internal/billing"
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 )
 
@@ -70,7 +71,10 @@ func (s *Server) postOrg(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		return q.AddMember(r.Context(), dbq.AddMemberParams{OrgID: org, UserID: u.id, Role: "admin"})
+		if err := q.AddMember(r.Context(), dbq.AddMemberParams{OrgID: org, UserID: u.id, Role: "admin"}); err != nil {
+			return err
+		}
+		return billing.StartTrial(r.Context(), q, org)
 	})
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -109,16 +113,22 @@ func (s *Server) getOrg(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	st, err := s.cfg.Billing.State(r.Context(), org.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	type member struct {
 		userView
 		Role     string    `json:"role"`
 		JoinedAt time.Time `json:"joined_at"`
+		Frozen   bool      `json:"frozen"`
 	}
 	members := []member{}
-	for _, m := range rows {
+	for i, m := range rows {
 		members = append(members, member{
 			userView: userView{ID: uuidString(m.ID), Name: m.Name, Email: m.Email, AvatarURL: m.AvatarUrl},
-			Role:     m.Role, JoinedAt: m.CreatedAt.Time,
+			Role:     m.Role, JoinedAt: m.CreatedAt.Time, Frozen: st.Frozen(i + 1),
 		})
 	}
 	writeJSON(w, map[string]any{"org": orgSummary{Slug: org.Slug, Name: org.Name, Role: org.Role}, "members": members})

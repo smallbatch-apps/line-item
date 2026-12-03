@@ -15,7 +15,9 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/smallbatch-apps/line-item/go/internal/adapters/dodo"
 	"github.com/smallbatch-apps/line-item/go/internal/adapters/jira"
+	"github.com/smallbatch-apps/line-item/go/internal/billing"
 	"github.com/smallbatch-apps/line-item/go/internal/db"
 	"github.com/smallbatch-apps/line-item/go/internal/oauth"
 	"github.com/smallbatch-apps/line-item/go/internal/secretbox"
@@ -103,6 +105,24 @@ func trackingFromEnv(pool *pgxpool.Pool, app string) (*tracking.Service, error) 
 	return tracking.New(pool, jira.NewApp(id, secret, app+"/api/integrations/jira/callback"), box, app), nil
 }
 
+// billingFromEnv picks the payment provider named by PAYMENT_PROVIDER. With
+// none, billing is off and every org has unlimited seats.
+func billingFromEnv(pool *pgxpool.Pool) (*billing.Service, error) {
+	switch p := os.Getenv("PAYMENT_PROVIDER"); p {
+	case "":
+		return billing.New(pool, nil), nil
+	case "dodo":
+		c, err := dodo.New(os.Getenv("DODO_PAYMENTS_API_KEY"), os.Getenv("DODO_PAYMENTS_WEBHOOK_KEY"),
+			os.Getenv("DODO_PAYMENTS_ENVIRONMENT") == "live_mode")
+		if err != nil {
+			return nil, err
+		}
+		return billing.New(pool, c), nil
+	default:
+		return nil, fmt.Errorf("unknown PAYMENT_PROVIDER %q", p)
+	}
+}
+
 func serve(ctx context.Context, url string) error {
 	pool, err := db.Open(ctx, url)
 	if err != nil {
@@ -116,6 +136,9 @@ func serve(ctx context.Context, url string) error {
 	}
 	if cfg.Tracking != nil {
 		go cfg.Tracking.Run(ctx)
+	}
+	if cfg.Billing, err = billingFromEnv(pool); err != nil {
+		return err
 	}
 
 	port := os.Getenv("PORT")

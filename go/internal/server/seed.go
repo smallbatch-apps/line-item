@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/smallbatch-apps/line-item/go/internal/apitoken"
+	"github.com/smallbatch-apps/line-item/go/internal/billing"
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 )
 
@@ -25,6 +26,9 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, orgSlug, orgName, userName st
 			return err
 		}
 		if err := q.AddMember(ctx, dbq.AddMemberParams{OrgID: org, UserID: user, Role: "admin"}); err != nil {
+			return err
+		}
+		if err := billing.StartTrial(ctx, q, org); err != nil {
 			return err
 		}
 		return q.CreateToken(ctx, dbq.CreateTokenParams{OrgID: org, UserID: user, TokenHash: apitoken.Hash(token)})

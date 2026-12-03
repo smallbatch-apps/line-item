@@ -1,6 +1,7 @@
 import type { Member, Role } from "@/lib/types";
 import { date } from "@/lib/format";
 import { Avatar } from "./Avatar";
+import { MemberRoleButton } from "./MemberRoleButton";
 import { Pill } from "./Pill";
 import { RemoveMemberButton } from "./RemoveMemberButton";
 import { Table, Td, Th } from "./Table";
@@ -33,10 +34,20 @@ export function MemberList({ slug, members, viewerRole, viewerId }: Props) {
               </span>
             </Td>
             <Td>
-              <Pill tone={m.role === "admin" ? "dark" : "neutral"}>{m.role === "admin" ? "Admin" : "Member"}</Pill>
+              <span className="inline-flex items-center gap-1.5">
+                <Pill tone={m.role === "admin" ? "dark" : "neutral"}>{m.role === "admin" ? "Admin" : "Member"}</Pill>
+                {m.frozen && <Pill tone="warn">No seat</Pill>}
+              </span>
             </Td>
             <Td className="text-ink-2">{date(m.joined_at)}</Td>
-            <Td className="text-right">{viewerRole === "admin" && m.id !== viewerId && <RemoveMemberButton slug={slug} userId={m.id} name={m.name} />}</Td>
+            <Td className="text-right">
+              {viewerRole === "admin" && m.id !== viewerId && (
+                <span className="inline-flex gap-2">
+                  <MemberRoleButton slug={slug} userId={m.id} role={m.role} />
+                  <RemoveMemberButton slug={slug} userId={m.id} name={m.name} />
+                </span>
+              )}
+            </Td>
           </tr>
         ))}
       </tbody>

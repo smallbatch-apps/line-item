@@ -21,6 +21,33 @@ export type Session = {
 export type Member = User & {
   role: Role;
   joined_at: string;
+  frozen: boolean;
+};
+
+export type Plan = {
+  code: string;
+  name: string;
+  price_cents: number;
+  // -1 means unlimited.
+  seat_limit: number;
+};
+
+export type BillingState = {
+  enabled: boolean;
+  trial: boolean;
+  trial_ends_at: string;
+  plan: string;
+  status: "none" | "active" | "past_due" | "canceled" | "ended";
+  paid_until: string;
+  seat_limit: number;
+  seats_used: number;
+  can_portal: boolean;
+};
+
+export type Billing = {
+  state: BillingState;
+  plans: Plan[];
+  you_frozen: boolean;
 };
 
 export type ApiToken = {

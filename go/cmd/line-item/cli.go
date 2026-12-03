@@ -87,6 +87,9 @@ func runStatus(ctx context.Context, out io.Writer) error {
 		fmt.Fprintf(w, "server\t%s: %v\n", cfg.URL, err)
 	} else {
 		fmt.Fprintf(w, "server\t%s: token from %s accepted for %s in %s (%s)\n", cfg.URL, cfg.TokenSource, me.UserName, me.OrgName, me.OrgSlug)
+		if me.Frozen {
+			fmt.Fprintf(w, "seat\tnone: %s is out of seats. Usage waits in the outbox until an admin frees a seat or upgrades\n", me.OrgName)
+		}
 	}
 
 	state, err := stateDir()

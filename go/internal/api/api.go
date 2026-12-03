@@ -12,6 +12,9 @@ type Me struct {
 	OrgName  string `json:"org_name"`
 	UserName string `json:"user_name"`
 	Role     string `json:"role"`
+	// Frozen means the org is out of seats for this member, so uploads are
+	// refused and wait in the client's outbox.
+	Frozen bool `json:"frozen,omitempty"`
 }
 
 // WorkItemCost is a work item's cost so far. Money is integer pico-USD.

@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/smallbatch-apps/line-item/go/internal/apitoken"
+	"github.com/smallbatch-apps/line-item/go/internal/billing"
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 	"github.com/smallbatch-apps/line-item/go/internal/ingest"
 	"github.com/smallbatch-apps/line-item/go/internal/oauth"
@@ -30,6 +31,8 @@ type Config struct {
 	Providers map[string]*oauth.Provider
 	// Tracking is nil when no tracker app is configured.
 	Tracking *tracking.Service
+	// Billing defaults to no provider: unlimited seats.
+	Billing *billing.Service
 }
 
 type Server struct {
@@ -38,6 +41,9 @@ type Server struct {
 }
 
 func New(db *pgxpool.Pool, cfg Config) *Server {
+	if cfg.Billing == nil {
+		cfg.Billing = billing.New(db, nil)
+	}
 	return &Server{db: db, cfg: cfg}
 }
 
@@ -61,6 +67,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("POST /v1/orgs", s.sessioned(s.postOrg))
 	mux.Handle("GET /v1/orgs/{slug}", s.sessioned(s.getOrg))
 	mux.Handle("DELETE /v1/orgs/{slug}/members/{userID}", s.sessioned(s.deleteMember))
+	mux.Handle("PUT /v1/orgs/{slug}/members/{userID}/role", s.sessioned(s.putMemberRole))
 	mux.Handle("POST /v1/orgs/{slug}/invites", s.sessioned(s.postInvite))
 	mux.Handle("GET /v1/orgs/{slug}/tokens", s.sessioned(s.getTokens))
 	mux.Handle("GET /v1/orgs/{slug}/work-items", s.sessioned(s.getWorkItems))
@@ -76,6 +83,13 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /v1/orgs/{slug}/integrations/jira", s.sessioned(s.getJiraStatus))
 	mux.Handle("DELETE /v1/orgs/{slug}/integrations/jira", s.sessioned(s.deleteJira))
 	mux.HandleFunc("POST /webhooks/jira/{connection}", s.postJiraWebhook)
+
+	mux.Handle("GET /v1/orgs/{slug}/billing", s.sessioned(s.getBilling))
+	if name := s.cfg.Billing.ProviderName(); name != "" {
+		mux.Handle("POST /v1/orgs/{slug}/billing/plan", s.sessioned(s.postBillingPlan))
+		mux.Handle("POST /v1/orgs/{slug}/billing/portal", s.sessioned(s.postBillingPortal))
+		mux.HandleFunc("POST /webhooks/"+name, s.postBillingWebhook)
+	}
 	return mux
 }
 
@@ -136,7 +150,17 @@ func (s *Server) postRecords(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	err := pgx.BeginFunc(r.Context(), s.db, func(tx pgx.Tx) error {
+	frozen, err := s.cfg.Billing.MemberFrozen(r.Context(), c.org, c.user)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if frozen {
+		http.Error(w, frozenMessage, http.StatusPaymentRequired)
+		return
+	}
+
+	err = pgx.BeginFunc(r.Context(), s.db, func(tx pgx.Tx) error {
 		return ingest.Store(r.Context(), dbq.New(tx), c.org, c.user, body.Records)
 	})
 	if err != nil {

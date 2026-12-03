@@ -271,7 +271,7 @@ const orgMembers = `-- name: OrgMembers :many
 SELECT u.id, u.name, u.email, u.avatar_url, m.role, m.created_at
 FROM org_members m JOIN users u ON u.id = m.user_id
 WHERE m.org_id = $1
-ORDER BY m.created_at
+ORDER BY m.created_at, m.user_id
 `
 
 type OrgMembersRow struct {

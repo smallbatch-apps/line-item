@@ -16,7 +16,12 @@ func (s *Server) getMe(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
-	writeJSON(w, api.Me{OrgSlug: me.OrgSlug, OrgName: me.OrgName, UserName: me.UserName, Role: me.Role})
+	frozen, err := s.cfg.Billing.MemberFrozen(r.Context(), c.org, c.user)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	writeJSON(w, api.Me{OrgSlug: me.OrgSlug, OrgName: me.OrgName, UserName: me.UserName, Role: me.Role, Frozen: frozen})
 }
 
 func (s *Server) getWorkItemCost(w http.ResponseWriter, r *http.Request) {

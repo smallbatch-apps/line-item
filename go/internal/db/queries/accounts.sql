@@ -36,7 +36,7 @@ WHERE o.slug = $1 AND m.user_id = $2;
 SELECT u.id, u.name, u.email, u.avatar_url, m.role, m.created_at
 FROM org_members m JOIN users u ON u.id = m.user_id
 WHERE m.org_id = $1
-ORDER BY m.created_at;
+ORDER BY m.created_at, m.user_id;
 
 -- name: RemoveMember :exec
 DELETE FROM org_members WHERE org_id = $1 AND user_id = $2;
