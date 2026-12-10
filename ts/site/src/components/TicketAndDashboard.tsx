@@ -7,7 +7,7 @@ export function TicketAndDashboard() {
     <section id="see" className="border-y border-line bg-surface py-24">
       <Container className="flex flex-col gap-11">
         <SectionIntro title="On the ticket, and in the dashboard">
-          See and track costs on the ticket directly, or open the dashboard for the details and the places you could be spending less.
+          See and track costs on the ticket directly, or open the dashboard for the details.
         </SectionIntro>
         <div className="flex flex-wrap gap-6">
           <FeatureCard
@@ -19,8 +19,8 @@ export function TicketAndDashboard() {
           <FeatureCard
             kicker="In the dashboard"
             kickerClass="text-accent-strong"
-            title="Details and savings"
-            items={["Spend across the team, by ticket, epic and period", "Optimization opportunities, like tickets where testing or research is eating the budget", "Unassigned spend, so no AI work goes unaccounted for"]}
+            title="The full picture"
+            items={["Spend across the team, by ticket", "What the spend went on: building, testing, research or review", "Unassigned spend, so no AI work goes unaccounted for"]}
           />
         </div>
       </Container>

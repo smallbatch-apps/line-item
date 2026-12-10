@@ -24,7 +24,7 @@ export default function Signup() {
           intro={
             <>
               <h1 className="text-display-sm font-bold tracking-tight">Start your free trial</h1>
-              <p className="max-w-180 text-lg leading-relaxed text-muted">Every plan starts with a [N]-day trial of everything. Pick the plan you expect to use; you can change it any time.</p>
+              <p className="max-w-180 text-lg leading-relaxed text-muted">Every plan starts with a 14-day trial of everything, with no card needed. Pick the plan you expect to use; you can change it any time.</p>
             </>
           }
           gettingStarted={<GettingStarted />}

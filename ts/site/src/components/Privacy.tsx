@@ -15,6 +15,7 @@ export function Privacy() {
               <li>Usage amounts</li>
               <li>Type of work</li>
               <li>Ticket key</li>
+              <li>Ticket title, if Jira is connected</li>
               <li>Timestamps</li>
             </ul>
           </div>
@@ -24,7 +25,7 @@ export function Privacy() {
               <li>Prompts</li>
               <li>Code</li>
               <li>Commands</li>
-              <li>Ticket text</li>
+              <li>Ticket descriptions</li>
             </ul>
           </div>
         </div>

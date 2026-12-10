@@ -4,6 +4,7 @@ const links = [
   { href: "#how", label: "How it works" },
   { href: "#see", label: "Features" },
   { href: "#privacy", label: "Privacy" },
+  { href: "/signup", label: "Pricing" },
 ];
 
 export function LandingNav() {

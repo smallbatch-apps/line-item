@@ -2,6 +2,6 @@
 export const APP_URL = "https://app.lineitem.work";
 export const SIGN_IN = `${APP_URL}/login`;
 
-export function signUp(plan: string, billing: string) {
-  return `${SIGN_IN}?plan=${plan}&billing=${billing}`;
+export function signUp(plan: string) {
+  return `${SIGN_IN}?plan=${plan}`;
 }

@@ -1,9 +1,10 @@
 import { Container } from "./Container";
 
-// Bracketed answers are placeholders until the business model is set.
 const faq = [
-  { q: "What happens when the trial ends?", a: "[What happens: e.g. pick a plan to keep going, or the org pauses and keeps its data for N days.]" },
-  { q: "Who counts as a developer?", a: "[Billing unit: e.g. anyone who sent usage in the billing period, not every invited member.]" },
+  {
+    q: "What happens when the trial ends?",
+    a: "Choose a plan to keep going. Until you do, usage stops uploading but isn’t lost: it waits on each person’s machine and arrives as soon as you subscribe.",
+  },
   { q: "Which agents and trackers work?", a: "Claude Code and Jira today, with Codex, Gemini CLI and Linear next." },
   { q: "Does LineItem see our code?", a: "No. Only usage amounts, the type of work and the ticket key are sent. Prompts, code and commands stay on the developer’s machine." },
 ];
