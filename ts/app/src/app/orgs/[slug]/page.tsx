@@ -21,7 +21,7 @@ export default async function Costs(props: PageProps<"/orgs/[slug]">) {
         <CategoryBreakdown lines={spend.categories} total={spend.total_pusd} />
       </Card>
       <Card title="Work items" aside="Most recently active first" flush>
-        <WorkItemTable items={work_items} />
+        <WorkItemTable slug={slug} items={work_items} />
       </Card>
     </>
   );

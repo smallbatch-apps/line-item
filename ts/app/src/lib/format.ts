@@ -11,3 +11,17 @@ export function dollars(cents: number): string {
 export function date(iso: string): string {
   return new Date(iso).toLocaleDateString("en", { day: "numeric", month: "short", year: "numeric" });
 }
+
+export function count(n: number): string {
+  return n.toLocaleString("en");
+}
+
+// "claude-opus-5-5" reads as "Opus 5.5"; ids we don't recognise show as sent.
+export function modelName(id: string): string {
+  const m = /^claude-([a-z]+)-(\d+)-(\d+)/.exec(id);
+  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}.${m[3]}` : id;
+}
+
+export function workItemPath(slug: string, key: string): string {
+  return `/orgs/${slug}/work/${encodeURIComponent(key)}`;
+}

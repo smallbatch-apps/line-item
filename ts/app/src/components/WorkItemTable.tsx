@@ -1,9 +1,10 @@
+import Link from "next/link";
 import type { WorkItem } from "@/lib/types";
-import { date, usd } from "@/lib/format";
+import { date, usd, workItemPath } from "@/lib/format";
 import { StatusPill } from "./StatusPill";
 import { Table, Td, Th } from "./Table";
 
-export function WorkItemTable({ items }: { items: WorkItem[] }) {
+export function WorkItemTable({ slug, items }: { slug: string; items: WorkItem[] }) {
   const assigned = items.filter((w) => w.key);
   const unassigned = items.find((w) => !w.key);
   // Titles and statuses only exist when a tracker is connected; without one,
@@ -27,7 +28,9 @@ export function WorkItemTable({ items }: { items: WorkItem[] }) {
         {assigned.map((w) => (
           <tr key={w.key}>
             <Td>
-              <WorkItemKey item={w} />
+              <Link href={workItemPath(slug, w.key)} className="num text-caption font-medium no-underline hover:underline">
+                {w.key}
+              </Link>
             </Td>
             {tracked && (
               <Td className="min-w-55 whitespace-normal">
@@ -55,16 +58,5 @@ export function WorkItemTable({ items }: { items: WorkItem[] }) {
         )}
       </tbody>
     </Table>
-  );
-}
-
-function WorkItemKey({ item }: { item: WorkItem }) {
-  const key = <span className="num text-caption font-medium">{item.key}</span>;
-  return item.url ? (
-    <a href={item.url} target="_blank" rel="noreferrer" className="no-underline hover:underline">
-      {key}
-    </a>
-  ) : (
-    key
   );
 }

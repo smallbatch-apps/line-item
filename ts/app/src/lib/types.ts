@@ -80,3 +80,20 @@ export type JiraStatus = {
   connected_at?: string;
   webhook_expires_at?: string;
 };
+
+export type ItemRef = { key: string; title: string; status: string };
+
+export type WorkItemDetail = ItemRef & {
+  url: string;
+  ancestors: ItemRef[];
+  total_pusd: number;
+  calls: number;
+  sessions: number;
+  people: { id: string; name: string; avatar_url: string; cost_pusd: number }[];
+  matrix: { category: string; model: string; cost_pusd: number }[];
+  daily: { day: string; category: string; cost_pusd: number }[];
+  tokens: { name: string; tokens: number; cost_pusd: number }[];
+  children: (ItemRef & { own_pusd: number; rolled_pusd: number })[];
+  first_seen?: string;
+  last_seen?: string;
+};

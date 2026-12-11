@@ -420,3 +420,47 @@ func (q *Queries) WorkItemTree(ctx context.Context, arg WorkItemTreeParams) ([]s
 	}
 	return items, nil
 }
+
+const workItemsByKeys = `-- name: WorkItemsByKeys :many
+SELECT key, title, status, parent_key, url FROM work_items
+WHERE org_id = $1 AND key = ANY($2::text[])
+`
+
+type WorkItemsByKeysParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemsByKeysRow struct {
+	Key       string
+	Title     string
+	Status    string
+	ParentKey string
+	Url       string
+}
+
+func (q *Queries) WorkItemsByKeys(ctx context.Context, arg WorkItemsByKeysParams) ([]WorkItemsByKeysRow, error) {
+	rows, err := q.db.Query(ctx, workItemsByKeys, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemsByKeysRow
+	for rows.Next() {
+		var i WorkItemsByKeysRow
+		if err := rows.Scan(
+			&i.Key,
+			&i.Title,
+			&i.Status,
+			&i.ParentKey,
+			&i.Url,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

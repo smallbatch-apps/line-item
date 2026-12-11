@@ -74,3 +74,7 @@ WHERE org_id = $1 AND received_at > $2 AND work_item_key <> '';
 
 -- name: OrgSlug :one
 SELECT slug FROM orgs WHERE id = $1;
+
+-- name: WorkItemsByKeys :many
+SELECT key, title, status, parent_key, url FROM work_items
+WHERE org_id = @org_id AND key = ANY(@keys::text[]);

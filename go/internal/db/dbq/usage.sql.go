@@ -478,6 +478,208 @@ func (q *Queries) WorkItemCostByTokenType(ctx context.Context, arg WorkItemCostB
 	return i, err
 }
 
+const workItemDaily = `-- name: WorkItemDaily :many
+SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+    UNION ALL
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+) c
+GROUP BY day, category
+ORDER BY day
+`
+
+type WorkItemDailyParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemDailyRow struct {
+	Day      pgtype.Date
+	Category string
+	Cost     int64
+}
+
+func (q *Queries) WorkItemDaily(ctx context.Context, arg WorkItemDailyParams) ([]WorkItemDailyRow, error) {
+	rows, err := q.db.Query(ctx, workItemDaily, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemDailyRow
+	for rows.Next() {
+		var i WorkItemDailyRow
+		if err := rows.Scan(&i.Day, &i.Category, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemKeyCosts = `-- name: WorkItemKeyCosts :many
+SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.work_item_key,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+) c
+GROUP BY work_item_key
+`
+
+type WorkItemKeyCostsParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemKeyCostsRow struct {
+	WorkItemKey string
+	Cost        int64
+}
+
+func (q *Queries) WorkItemKeyCosts(ctx context.Context, arg WorkItemKeyCostsParams) ([]WorkItemKeyCostsRow, error) {
+	rows, err := q.db.Query(ctx, workItemKeyCosts, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemKeyCostsRow
+	for rows.Next() {
+		var i WorkItemKeyCostsRow
+		if err := rows.Scan(&i.WorkItemKey, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemMatrix = `-- name: WorkItemMatrix :many
+SELECT category, model, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT s.category, e.model, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+    UNION ALL
+    SELECT e.output_category, e.model, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+) c
+GROUP BY category, model
+`
+
+type WorkItemMatrixParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemMatrixRow struct {
+	Category string
+	Model    string
+	Cost     int64
+}
+
+func (q *Queries) WorkItemMatrix(ctx context.Context, arg WorkItemMatrixParams) ([]WorkItemMatrixRow, error) {
+	rows, err := q.db.Query(ctx, workItemMatrix, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemMatrixRow
+	for rows.Next() {
+		var i WorkItemMatrixRow
+		if err := rows.Scan(&i.Category, &i.Model, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemPeople = `-- name: WorkItemPeople :many
+SELECT u.id, u.name, u.avatar_url, coalesce(sum(c.cost), 0)::bigint AS cost FROM (
+    SELECT e.user_id,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+) c JOIN users u ON u.id = c.user_id
+GROUP BY u.id, u.name, u.avatar_url
+ORDER BY cost DESC
+`
+
+type WorkItemPeopleParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemPeopleRow struct {
+	ID        pgtype.UUID
+	Name      string
+	AvatarUrl string
+	Cost      int64
+}
+
+func (q *Queries) WorkItemPeople(ctx context.Context, arg WorkItemPeopleParams) ([]WorkItemPeopleRow, error) {
+	rows, err := q.db.Query(ctx, workItemPeople, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemPeopleRow
+	for rows.Next() {
+		var i WorkItemPeopleRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.AvatarUrl,
+			&i.Cost,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const workItemReach = `-- name: WorkItemReach :one
+SELECT count(DISTINCT session_id)::bigint AS sessions, count(DISTINCT user_id)::bigint AS people
+FROM usage_events
+WHERE org_id = $1 AND work_item_key = ANY($2::text[])
+`
+
+type WorkItemReachParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemReachRow struct {
+	Sessions int64
+	People   int64
+}
+
+func (q *Queries) WorkItemReach(ctx context.Context, arg WorkItemReachParams) (WorkItemReachRow, error) {
+	row := q.db.QueryRow(ctx, workItemReach, arg.OrgID, arg.Keys)
+	var i WorkItemReachRow
+	err := row.Scan(&i.Sessions, &i.People)
+	return i, err
+}
+
 const workItemTotals = `-- name: WorkItemTotals :one
 SELECT count(*)::bigint AS calls,
        count(*) FILTER (WHERE rate_input IS NULL)::bigint AS unpriced_calls,

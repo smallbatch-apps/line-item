@@ -142,3 +142,54 @@ SELECT coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
        coalesce(sum(web_search_cost), 0)::bigint AS web_search_cost
 FROM usage_events
 WHERE org_id = @org_id AND work_item_key = ANY(@keys::text[]);
+
+-- name: WorkItemReach :one
+SELECT count(DISTINCT session_id)::bigint AS sessions, count(DISTINCT user_id)::bigint AS people
+FROM usage_events
+WHERE org_id = @org_id AND work_item_key = ANY(@keys::text[]);
+
+-- name: WorkItemMatrix :many
+SELECT category, model, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT s.category, e.model, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+    UNION ALL
+    SELECT e.output_category, e.model, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+) c
+GROUP BY category, model;
+
+-- name: WorkItemDaily :many
+SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+    UNION ALL
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+) c
+GROUP BY day, category
+ORDER BY day;
+
+-- name: WorkItemPeople :many
+SELECT u.id, u.name, u.avatar_url, coalesce(sum(c.cost), 0)::bigint AS cost FROM (
+    SELECT e.user_id,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+) c JOIN users u ON u.id = c.user_id
+GROUP BY u.id, u.name, u.avatar_url
+ORDER BY cost DESC;
+
+-- name: WorkItemKeyCosts :many
+SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.work_item_key,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+) c
+GROUP BY work_item_key;
