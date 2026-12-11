@@ -81,7 +81,7 @@ func testRecords() []record.Record {
 	now := time.Now().UTC()
 	return []record.Record{
 		{
-			ID: "msg_main", SessionID: "s1", WorkItemKey: "ABC-1", Agent: "claude-code", Model: "claude-opus-5-5", Speed: "standard",
+			ID: "msg_main", SessionID: "s1", WorkItemKey: "ABC-1", Repo: "github.com/acme/api", Agent: "claude-code", Model: "claude-opus-5-5", Speed: "standard",
 			InferenceGeo: "global", Timestamp: now, OutputCategory: record.TestExecution,
 			Usage: record.Usage{InputTokens: 2000, CacheReadTokens: 50000, CacheWrite1hTokens: 10000, OutputTokens: 1000, WebSearchRequests: 1},
 			InputShares: []record.Share{
@@ -90,12 +90,12 @@ func testRecords() []record.Record {
 			},
 		},
 		{
-			ID: "msg_sub", SessionID: "s1", WorkItemKey: "ABC-1", Agent: "claude-code", Model: "claude-haiku-5-5", Timestamp: now,
+			ID: "msg_sub", SessionID: "s1", WorkItemKey: "ABC-1", Repo: "github.com/acme/web", Agent: "claude-code", Model: "claude-haiku-5-5", Timestamp: now,
 			SubagentID: "a1", SubagentType: "Explore",
 			Usage: record.Usage{InputTokens: 1000, CacheReadTokens: 200000, OutputTokens: 500},
 		},
 		{
-			ID: "msg_unknown", SessionID: "s1", WorkItemKey: "ABC-1", Agent: "claude-code", Model: "some-new-model", Timestamp: now,
+			ID: "msg_unknown", SessionID: "s1", WorkItemKey: "ABC-1", Repo: "github.com/acme/web", Agent: "claude-code", Model: "some-new-model", Timestamp: now,
 			OutputCategory: record.Development, Usage: record.Usage{InputTokens: 5, OutputTokens: 5},
 		},
 	}

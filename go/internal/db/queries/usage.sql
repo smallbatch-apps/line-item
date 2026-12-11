@@ -184,12 +184,14 @@ SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     WHERE e.org_id = @org_id AND e.occurred_at >= @since
       AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
       AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+      AND (sqlc.narg('repo')::text IS NULL OR e.repo = sqlc.narg('repo'))
     UNION ALL
     SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
     FROM usage_events e
     WHERE e.org_id = @org_id AND e.occurred_at >= @since
       AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
       AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+      AND (sqlc.narg('repo')::text IS NULL OR e.repo = sqlc.narg('repo'))
 ) c
 GROUP BY day, category
 ORDER BY day;
@@ -203,6 +205,7 @@ SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost, array_agg(DISTINCT
     WHERE e.org_id = @org_id AND e.occurred_at >= @since
       AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
       AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+      AND (sqlc.narg('repo')::text IS NULL OR e.repo = sqlc.narg('repo'))
 ) c
 GROUP BY work_item_key;
 
@@ -217,3 +220,17 @@ SELECT DISTINCT p::text AS project FROM (
 ) k
 WHERE p IS NOT NULL
 ORDER BY 1;
+
+-- name: CostsRepos :many
+SELECT DISTINCT repo FROM usage_events WHERE org_id = $1 ORDER BY 1;
+
+-- name: WorkItemRepos :many
+SELECT repo, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.repo,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
+) c
+GROUP BY repo
+ORDER BY cost DESC;

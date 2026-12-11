@@ -59,6 +59,7 @@ func TestWorkItemDetail(t *testing.T) {
 		Ancestors []line `json:"ancestors"`
 		Children  []line `json:"children"`
 		People    []line `json:"people"`
+		Repos     []line `json:"repos"`
 		Matrix    []line `json:"matrix"`
 		Daily     []line `json:"daily"`
 	}
@@ -74,7 +75,7 @@ func TestWorkItemDetail(t *testing.T) {
 	if epic.TotalPUSD == 0 || epic.Sessions != 1 || len(epic.People) != 1 {
 		t.Errorf("epic = %+v", epic)
 	}
-	if sum(epic.Matrix) != epic.TotalPUSD || sum(epic.Daily) != epic.TotalPUSD || sum(epic.People) != epic.TotalPUSD {
+	if sum(epic.Matrix) != epic.TotalPUSD || sum(epic.Daily) != epic.TotalPUSD || sum(epic.People) != epic.TotalPUSD || sum(epic.Repos) != epic.TotalPUSD || len(epic.Repos) != 2 {
 		t.Errorf("breakdowns disagree with total %d: %+v", epic.TotalPUSD, epic)
 	}
 	if len(epic.Children) != 1 || epic.Children[0].Key != "ABC-1" || epic.Children[0].RolledPUSD != epic.TotalPUSD || epic.Children[0].OwnPUSD != epic.TotalPUSD {
@@ -106,6 +107,7 @@ func TestCostsDashboard(t *testing.T) {
 		} `json:"items"`
 		People   []struct{ ID string } `json:"people"`
 		Projects []string              `json:"projects"`
+		Repos    []string              `json:"repos"`
 	}
 	if code := get("/costs?period=7d", &all); code != http.StatusOK {
 		t.Fatalf("costs = %d", code)
@@ -118,8 +120,15 @@ func TestCostsDashboard(t *testing.T) {
 	if len(keys) != 2 || keys["ABC-1"] != all.TotalPUSD || keys["ABC-0"] != 0 || all.TotalPUSD == 0 {
 		t.Errorf("items = %+v, total %d", all.Items, all.TotalPUSD)
 	}
-	if len(all.People) != 1 || len(all.Projects) != 1 || all.Projects[0] != "ABC" {
-		t.Errorf("people %+v projects %+v", all.People, all.Projects)
+	if len(all.People) != 1 || len(all.Projects) != 1 || all.Projects[0] != "ABC" || len(all.Repos) != 2 {
+		t.Errorf("people %+v projects %+v repos %+v", all.People, all.Projects, all.Repos)
+	}
+	var api struct {
+		TotalPUSD int64 `json:"total_pusd"`
+	}
+	get("/costs?repo=github.com/acme/api", &api)
+	if api.TotalPUSD == 0 || api.TotalPUSD >= all.TotalPUSD {
+		t.Errorf("one repo = %d of %d", api.TotalPUSD, all.TotalPUSD)
 	}
 
 	var none struct {

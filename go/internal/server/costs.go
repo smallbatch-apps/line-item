@@ -12,7 +12,7 @@ import (
 var periods = map[string]int{"7d": 7, "30d": 30, "90d": 90}
 
 // getCosts is the dashboard: spend over a rolling period of whole UTC days,
-// optionally for one person or one project, with every work item that has
+// optionally for one person, project or repository, with every work item that has
 // cost in it and the parents above them, so the page can roll them up.
 func (s *Server) getCosts(w http.ResponseWriter, r *http.Request) {
 	org, ok := s.orgFor(w, r)
@@ -34,16 +34,20 @@ func (s *Server) getCosts(w http.ResponseWriter, r *http.Request) {
 	if p := r.URL.Query().Get("project"); p != "" {
 		project = pgtype.Text{String: p, Valid: true}
 	}
+	var repo pgtype.Text
+	if p := r.URL.Query().Get("repo"); p != "" {
+		repo = pgtype.Text{String: p, Valid: true}
+	}
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 	since := pgtype.Timestamptz{Time: today.AddDate(0, 0, 1-days), Valid: true}
 	ctx, q := r.Context(), dbq.New(s.db)
 
-	daily, err := q.CostsDaily(ctx, dbq.CostsDailyParams{OrgID: org.ID, Since: since, Person: person, Project: project})
+	daily, err := q.CostsDaily(ctx, dbq.CostsDailyParams{OrgID: org.ID, Since: since, Person: person, Project: project, Repo: repo})
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
-	byKey, err := q.CostsByKey(ctx, dbq.CostsByKeyParams{OrgID: org.ID, Since: since, Person: person, Project: project})
+	byKey, err := q.CostsByKey(ctx, dbq.CostsByKeyParams{OrgID: org.ID, Since: since, Person: person, Project: project, Repo: repo})
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -54,6 +58,11 @@ func (s *Server) getCosts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	projects, err := q.CostsProjects(ctx, org.ID)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	repos, err := q.CostsRepos(ctx, org.ID)
 	if err != nil {
 		s.fail(w, r, err)
 		return
@@ -117,9 +126,10 @@ func (s *Server) getCosts(w http.ResponseWriter, r *http.Request) {
 		Items          []*item     `json:"items"`
 		People         []personRef `json:"people"`
 		Projects       []string    `json:"projects"`
+		Repos          []string    `json:"repos"`
 	}{
 		Since: since.Time.Format("2006-01-02"), Until: today.Format("2006-01-02"),
-		UnassignedPUSD: unassigned, Daily: []day{}, Items: []*item{}, People: []personRef{}, Projects: projects,
+		UnassignedPUSD: unassigned, Daily: []day{}, Items: []*item{}, People: []personRef{}, Projects: projects, Repos: repos,
 	}
 	for _, d := range daily {
 		out.Daily = append(out.Daily, day{d.Day.Time.Format("2006-01-02"), d.Category, d.Cost})
@@ -133,6 +143,9 @@ func (s *Server) getCosts(w http.ResponseWriter, r *http.Request) {
 	}
 	if out.Projects == nil {
 		out.Projects = []string{}
+	}
+	if out.Repos == nil {
+		out.Repos = []string{}
 	}
 	writeJSON(w, out)
 }

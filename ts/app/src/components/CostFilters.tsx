@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { repoName } from "@/lib/format";
 import { periods } from "@/lib/periods";
 import type { Costs } from "@/lib/types";
 import { Segmented, segmentClass } from "./Segmented";
+import { Select } from "./Select";
 
-const selectClass = "h-9 rounded-lg border border-line-input bg-surface px-2.5 text-sm text-ink";
+type Props = { period: string; people: Costs["people"]; projects: string[]; repos: string[] };
 
-export function CostFilters({ period, people, projects }: { period: string; people: Costs["people"]; projects: string[] }) {
+export function CostFilters({ period, people, projects, repos }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -33,26 +35,39 @@ export function CostFilters({ period, people, projects }: { period: string; peop
       </div>
       <label className="flex items-center gap-2.5 text-caption font-semibold text-ink-2">
         People
-        <select className={selectClass} value={params.get("person") ?? ""} onChange={(e) => router.push(href("person", e.target.value))}>
+        <Select value={params.get("person") ?? ""} onChange={(e) => router.push(href("person", e.target.value))}>
           <option value="">Everyone</option>
           {people.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {projects.length > 1 && (
         <label className="flex items-center gap-2.5 text-caption font-semibold text-ink-2">
           Project
-          <select className={selectClass} value={params.get("project") ?? ""} onChange={(e) => router.push(href("project", e.target.value))}>
+          <Select value={params.get("project") ?? ""} onChange={(e) => router.push(href("project", e.target.value))}>
             <option value="">All projects</option>
             {projects.map((p) => (
               <option key={p} value={p}>
                 {p}
               </option>
             ))}
-          </select>
+          </Select>
+        </label>
+      )}
+      {repos.length > 1 && (
+        <label className="flex items-center gap-2.5 text-caption font-semibold text-ink-2">
+          Repository
+          <Select value={params.get("repo") ?? ""} onChange={(e) => router.push(href("repo", e.target.value))}>
+            <option value="">All repositories</option>
+            {repos.map((r) => (
+              <option key={r} value={r}>
+                {repoName(r)}
+              </option>
+            ))}
+          </Select>
         </label>
       )}
     </section>

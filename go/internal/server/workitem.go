@@ -79,6 +79,11 @@ func (s *Server) getWorkItem(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, err)
 		return
 	}
+	repoCosts, err := q.WorkItemRepos(ctx, dbq.WorkItemReposParams{OrgID: org.ID, Keys: keys})
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
 	keyCosts, err := q.WorkItemKeyCosts(ctx, dbq.WorkItemKeyCostsParams{OrgID: org.ID, Keys: keys})
 	if err != nil {
 		s.fail(w, r, err)
@@ -126,6 +131,15 @@ func (s *Server) getWorkItem(w http.ResponseWriter, r *http.Request) {
 		persons = append(persons, person{uuidString(p.ID), p.Name, p.AvatarUrl, p.Cost})
 	}
 
+	type repoLine struct {
+		Repo     string `json:"repo"`
+		CostPUSD int64  `json:"cost_pusd"`
+	}
+	repos := []repoLine{}
+	for _, rc := range repoCosts {
+		repos = append(repos, repoLine{rc.Repo, rc.Cost})
+	}
+
 	type tokenLine struct {
 		Name     string `json:"name"`
 		Tokens   int64  `json:"tokens"`
@@ -152,6 +166,7 @@ func (s *Server) getWorkItem(w http.ResponseWriter, r *http.Request) {
 		"calls":      report.Calls,
 		"sessions":   reach.Sessions,
 		"people":     persons,
+		"repos":      repos,
 		"matrix":     cells,
 		"daily":      days,
 		"tokens":     tokens,

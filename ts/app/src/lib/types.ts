@@ -78,6 +78,7 @@ export type Costs = {
   items: CostItem[];
   people: { id: string; name: string }[];
   projects: string[];
+  repos: string[];
 };
 
 export type ActionResult = { error?: string; ok?: boolean; url?: string };
@@ -102,6 +103,7 @@ export type WorkItemDetail = ItemRef & {
   calls: number;
   sessions: number;
   people: { id: string; name: string; avatar_url: string; cost_pusd: number }[];
+  repos: { repo: string; cost_pusd: number }[];
   matrix: { category: string; model: string; cost_pusd: number }[];
   daily: DailyCost[];
   tokens: { name: string; tokens: number; cost_pusd: number }[];

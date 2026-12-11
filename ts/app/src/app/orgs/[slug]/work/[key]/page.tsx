@@ -12,6 +12,7 @@ import { TokenTypesTable } from "@/components/TokenTypesTable";
 import { WorkItemBreadcrumb } from "@/components/WorkItemBreadcrumb";
 import { WorkItemHeader } from "@/components/WorkItemHeader";
 import { WorkItemPeople } from "@/components/WorkItemPeople";
+import { WorkItemRepos } from "@/components/WorkItemRepos";
 
 export async function generateMetadata(props: PageProps<"/orgs/[slug]/work/[key]">): Promise<Metadata> {
   const { key } = await props.params;
@@ -53,9 +54,14 @@ export default async function WorkItemPage(props: PageProps<"/orgs/[slug]/work/[
         </Card>
       )}
       <div className="grid items-start gap-7 xl:grid-cols-2">
-        <Card title="People" flush>
-          <WorkItemPeople people={item.people} total={item.total_pusd} />
-        </Card>
+        <div className="flex flex-col gap-7">
+          <Card title="Repositories" flush>
+            <WorkItemRepos repos={item.repos} total={item.total_pusd} />
+          </Card>
+          <Card title="People" flush>
+            <WorkItemPeople people={item.people} total={item.total_pusd} />
+          </Card>
+        </div>
         <Card title="Token types" aside="Thinking is billed as output" flush>
           <TokenTypesTable tokens={item.tokens} />
         </Card>

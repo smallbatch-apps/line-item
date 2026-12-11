@@ -25,3 +25,11 @@ export function modelName(id: string): string {
 export function workItemPath(slug: string, key: string): string {
   return `/orgs/${slug}/work/${encodeURIComponent(key)}`;
 }
+
+// "github.com/acme/api" reads as "acme/api"; a repo without a remote is
+// stored as its folder name and shows as is.
+export function repoName(repo: string): string {
+  if (!repo) return "No repository";
+  const parts = repo.split("/");
+  return parts.length > 2 && parts[0].includes(".") ? parts.slice(1).join("/") : repo;
+}

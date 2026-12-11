@@ -55,6 +55,7 @@ SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost, array_agg(DISTINCT
     WHERE e.org_id = $1 AND e.occurred_at >= $2
       AND ($3::uuid IS NULL OR e.user_id = $3)
       AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+      AND ($5::text IS NULL OR e.repo = $5)
 ) c
 GROUP BY work_item_key
 `
@@ -64,6 +65,7 @@ type CostsByKeyParams struct {
 	Since   pgtype.Timestamptz
 	Person  pgtype.UUID
 	Project pgtype.Text
+	Repo    pgtype.Text
 }
 
 type CostsByKeyRow struct {
@@ -78,6 +80,7 @@ func (q *Queries) CostsByKey(ctx context.Context, arg CostsByKeyParams) ([]Costs
 		arg.Since,
 		arg.Person,
 		arg.Project,
+		arg.Repo,
 	)
 	if err != nil {
 		return nil, err
@@ -105,12 +108,14 @@ SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
     WHERE e.org_id = $1 AND e.occurred_at >= $2
       AND ($3::uuid IS NULL OR e.user_id = $3)
       AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+      AND ($5::text IS NULL OR e.repo = $5)
     UNION ALL
     SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
     FROM usage_events e
     WHERE e.org_id = $1 AND e.occurred_at >= $2
       AND ($3::uuid IS NULL OR e.user_id = $3)
       AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+      AND ($5::text IS NULL OR e.repo = $5)
 ) c
 GROUP BY day, category
 ORDER BY day
@@ -121,6 +126,7 @@ type CostsDailyParams struct {
 	Since   pgtype.Timestamptz
 	Person  pgtype.UUID
 	Project pgtype.Text
+	Repo    pgtype.Text
 }
 
 type CostsDailyRow struct {
@@ -137,6 +143,7 @@ func (q *Queries) CostsDaily(ctx context.Context, arg CostsDailyParams) ([]Costs
 		arg.Since,
 		arg.Person,
 		arg.Project,
+		arg.Repo,
 	)
 	if err != nil {
 		return nil, err
@@ -208,6 +215,30 @@ func (q *Queries) CostsProjects(ctx context.Context, orgID pgtype.UUID) ([]strin
 			return nil, err
 		}
 		items = append(items, project)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const costsRepos = `-- name: CostsRepos :many
+SELECT DISTINCT repo FROM usage_events WHERE org_id = $1 ORDER BY 1
+`
+
+func (q *Queries) CostsRepos(ctx context.Context, orgID pgtype.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, costsRepos, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var repo string
+		if err := rows.Scan(&repo); err != nil {
+			return nil, err
+		}
+		items = append(items, repo)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -786,6 +817,48 @@ func (q *Queries) WorkItemReach(ctx context.Context, arg WorkItemReachParams) (W
 	var i WorkItemReachRow
 	err := row.Scan(&i.Sessions, &i.People)
 	return i, err
+}
+
+const workItemRepos = `-- name: WorkItemRepos :many
+SELECT repo, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT e.repo,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.work_item_key = ANY($2::text[])
+) c
+GROUP BY repo
+ORDER BY cost DESC
+`
+
+type WorkItemReposParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemReposRow struct {
+	Repo string
+	Cost int64
+}
+
+func (q *Queries) WorkItemRepos(ctx context.Context, arg WorkItemReposParams) ([]WorkItemReposRow, error) {
+	rows, err := q.db.Query(ctx, workItemRepos, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemReposRow
+	for rows.Next() {
+		var i WorkItemReposRow
+		if err := rows.Scan(&i.Repo, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const workItemTotals = `-- name: WorkItemTotals :one
