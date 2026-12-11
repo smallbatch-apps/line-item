@@ -78,3 +78,13 @@ SELECT slug FROM orgs WHERE id = $1;
 -- name: WorkItemsByKeys :many
 SELECT key, title, status, parent_key, url FROM work_items
 WHERE org_id = @org_id AND key = ANY(@keys::text[]);
+
+-- name: WorkItemsWithAncestors :many
+WITH RECURSIVE up(key) AS (
+    SELECT unnest(@keys::text[])
+    UNION
+    SELECT w.parent_key FROM work_items w JOIN up ON w.key = up.key
+    WHERE w.org_id = @org_id AND w.parent_key <> ''
+)
+SELECT i.key, i.title, i.status, i.parent_key, i.url FROM work_items i
+WHERE i.org_id = @org_id AND i.key IN (SELECT up.key FROM up);

@@ -105,26 +105,6 @@ SELECT model, coalesce(sum(cost), 0)::bigint AS cost FROM (
 GROUP BY model
 ORDER BY cost DESC NULLS LAST;
 
--- name: OrgWorkItems :many
-WITH ev AS (
-    SELECT e.work_item_key, e.occurred_at,
-           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
-             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
-    FROM usage_events e
-    WHERE e.org_id = $1
-), totals AS (
-    SELECT work_item_key, count(*)::bigint AS calls, sum(cost)::bigint AS cost, max(occurred_at)::timestamptz AS last_seen
-    FROM ev
-    GROUP BY work_item_key
-)
-SELECT t.work_item_key, t.calls, t.cost, t.last_seen,
-       coalesce(w.title, '')::text AS title, coalesce(w.status, '')::text AS status,
-       coalesce(w.parent_key, '')::text AS parent_key, coalesce(w.url, '')::text AS url
-FROM totals t
-LEFT JOIN work_items w ON w.org_id = $1 AND w.key = t.work_item_key
-ORDER BY t.last_seen DESC
-LIMIT 200;
-
 -- name: WorkItemCostByTokenType :one
 SELECT coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
        coalesce(sum(cache_write_5m_tokens), 0)::bigint AS cache_write_5m_tokens,
@@ -193,3 +173,47 @@ SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost FROM (
     WHERE e.org_id = @org_id AND e.work_item_key = ANY(@keys::text[])
 ) c
 GROUP BY work_item_key;
+
+-- Dashboard queries. A key's project is its prefix ("PROJ" in "PROJ-12");
+-- unassigned usage has none, so a project filter leaves it out.
+
+-- name: CostsDaily :many
+SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = @org_id AND e.occurred_at >= @since
+      AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
+      AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+    UNION ALL
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.occurred_at >= @since
+      AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
+      AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+) c
+GROUP BY day, category
+ORDER BY day;
+
+-- name: CostsByKey :many
+SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost, array_agg(DISTINCT user_id)::uuid[] AS people FROM (
+    SELECT e.work_item_key, e.user_id,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = @org_id AND e.occurred_at >= @since
+      AND (sqlc.narg('person')::uuid IS NULL OR e.user_id = sqlc.narg('person'))
+      AND (sqlc.narg('project')::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = sqlc.narg('project'))
+) c
+GROUP BY work_item_key;
+
+-- name: CostsPeople :many
+SELECT DISTINCT u.id, u.name FROM usage_events e JOIN users u ON u.id = e.user_id
+WHERE e.org_id = $1
+ORDER BY u.name;
+
+-- name: CostsProjects :many
+SELECT DISTINCT p::text AS project FROM (
+    SELECT substring(work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') AS p FROM usage_events WHERE org_id = $1
+) k
+WHERE p IS NOT NULL
+ORDER BY 1;

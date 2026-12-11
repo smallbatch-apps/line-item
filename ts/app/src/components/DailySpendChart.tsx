@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { categories, category } from "@/lib/categories";
 import { usd } from "@/lib/format";
-import type { WorkItemDetail } from "@/lib/types";
+import type { DailyCost } from "@/lib/types";
 
 type Day = { day: string; total: number; parts: { name: string; cost: number }[] };
 
 const order = Object.keys(categories);
 const rank = (name: string) => (order.includes(name) ? order.indexOf(name) : order.length);
 
-// Every UTC day from the first to the last, so quiet days show as gaps.
-function days(daily: WorkItemDetail["daily"]): Day[] {
-  if (daily.length === 0) return [];
+// Every UTC day in the range, so quiet days show as gaps. The range defaults
+// to the first and last day with spend.
+function days(daily: DailyCost[], from?: string, to?: string): Day[] {
+  from ??= daily[0]?.day;
+  to ??= daily[daily.length - 1]?.day;
+  if (!from || !to) return [];
   const byDay = new Map<string, Day>();
   for (const d of daily) {
     const day = byDay.get(d.day) ?? { day: d.day, total: 0, parts: [] };
@@ -21,8 +24,8 @@ function days(daily: WorkItemDetail["daily"]): Day[] {
     byDay.set(d.day, day);
   }
   const out: Day[] = [];
-  const end = new Date(daily[daily.length - 1].day);
-  for (let t = new Date(daily[0].day); t <= end; t.setUTCDate(t.getUTCDate() + 1)) {
+  const end = new Date(to);
+  for (let t = new Date(from); t <= end; t.setUTCDate(t.getUTCDate() + 1)) {
     const key = t.toISOString().slice(0, 10);
     const day = byDay.get(key) ?? { day: key, total: 0, parts: [] };
     day.parts.sort((a, b) => rank(a.name) - rank(b.name));
@@ -35,23 +38,26 @@ function label(day: string) {
   return new Date(day).toLocaleDateString("en", { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
-export function DailySpendChart({ daily }: { daily: WorkItemDetail["daily"] }) {
+export function DailySpendChart({ daily, from, to }: { daily: DailyCost[]; from?: string; to?: string }) {
   const [active, setActive] = useState<Day | null>(null);
-  const series = days(daily);
-  if (series.length === 0) {
-    return <p className="text-sm text-muted">No usage yet.</p>;
+  const series = days(daily, from, to);
+  if (daily.length === 0) {
+    return <p className="text-sm text-muted">No usage in this period.</p>;
   }
-  const max = Math.max(...series.map((d) => d.total));
-  const present = [...new Set(daily.filter((d) => d.cost_pusd > 0).map((d) => d.category))].sort((a, b) => rank(a) - rank(b));
-  const shown = active ?? series[series.length - 1];
+  const max = Math.max(...series.map((d) => d.total)) || 1;
+  const totals = new Map<string, number>();
+  for (const d of daily) totals.set(d.category, (totals.get(d.category) ?? 0) + d.cost_pusd);
+  const present = [...totals.keys()].filter((c) => totals.get(c)! > 0).sort((a, b) => rank(a) - rank(b));
+  const total = series.reduce((a, d) => a + d.total, 0);
+  const range = series.length > 1 ? `${label(series[0].day)} – ${label(series[series.length - 1].day)}` : label(series[0].day);
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 text-caption">
         <span className="text-ink-2">
-          {label(shown.day)} · <span className="num text-ink">{usd(shown.total)}</span>
+          {active ? label(active.day) : range} · <span className="num text-ink">{usd(active ? active.total : total)}</span>
         </span>
         <span className="flex flex-wrap gap-x-3 text-muted">
-          {shown.parts
+          {(active?.parts ?? [])
             .filter((p) => p.cost > 0)
             .map((p) => (
               <span key={p.name}>
@@ -91,7 +97,7 @@ export function DailySpendChart({ daily }: { daily: WorkItemDetail["daily"] }) {
         {present.map((c) => (
           <span key={c} className="inline-flex items-center gap-2">
             <span aria-hidden="true" className={`size-2.5 rounded-sm ${category(c).colour}`} />
-            {category(c).label}
+            {category(c).label} <span className="num text-muted">{usd(totals.get(c)!)}</span>
           </span>
         ))}
       </div>

@@ -36,7 +36,7 @@ export default async function WorkItemPage(props: PageProps<"/orgs/[slug]/work/[
       <WorkItemBreadcrumb slug={slug} ancestors={item.ancestors} current={item.key} />
       <WorkItemHeader item={item} />
       <section aria-label="Summary" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile hero label={rolledUp ? "Total, with sub-items" : "Total so far"} value={usd(item.total_pusd)} />
+        <StatTile tone="hero" label={rolledUp ? "Total, with sub-items" : "Total so far"} value={usd(item.total_pusd)} />
         <StatTile label="Sessions" value={count(item.sessions)} />
         <StatTile label="Inferences" value={count(item.calls)} />
         <StatTile label="People" value={count(item.people.length)} />

@@ -46,6 +46,175 @@ func (q *Queries) CostByCategory(ctx context.Context, orgID pgtype.UUID) ([]Cost
 	return items, nil
 }
 
+const costsByKey = `-- name: CostsByKey :many
+SELECT work_item_key, coalesce(sum(cost), 0)::bigint AS cost, array_agg(DISTINCT user_id)::uuid[] AS people FROM (
+    SELECT e.work_item_key, e.user_id,
+           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
+             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.occurred_at >= $2
+      AND ($3::uuid IS NULL OR e.user_id = $3)
+      AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+) c
+GROUP BY work_item_key
+`
+
+type CostsByKeyParams struct {
+	OrgID   pgtype.UUID
+	Since   pgtype.Timestamptz
+	Person  pgtype.UUID
+	Project pgtype.Text
+}
+
+type CostsByKeyRow struct {
+	WorkItemKey string
+	Cost        int64
+	People      []pgtype.UUID
+}
+
+func (q *Queries) CostsByKey(ctx context.Context, arg CostsByKeyParams) ([]CostsByKeyRow, error) {
+	rows, err := q.db.Query(ctx, costsByKey,
+		arg.OrgID,
+		arg.Since,
+		arg.Person,
+		arg.Project,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CostsByKeyRow
+	for rows.Next() {
+		var i CostsByKeyRow
+		if err := rows.Scan(&i.WorkItemKey, &i.Cost, &i.People); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const costsDaily = `-- name: CostsDaily :many
+
+SELECT day::date AS day, category, coalesce(sum(cost), 0)::bigint AS cost FROM (
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date AS day, s.category, s.cost
+    FROM usage_shares s JOIN usage_events e ON e.org_id = s.org_id AND e.id = s.event_id
+    WHERE e.org_id = $1 AND e.occurred_at >= $2
+      AND ($3::uuid IS NULL OR e.user_id = $3)
+      AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+    UNION ALL
+    SELECT (e.occurred_at AT TIME ZONE 'UTC')::date, e.output_category, e.output_cost + e.web_search_cost
+    FROM usage_events e
+    WHERE e.org_id = $1 AND e.occurred_at >= $2
+      AND ($3::uuid IS NULL OR e.user_id = $3)
+      AND ($4::text IS NULL OR substring(e.work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') = $4)
+) c
+GROUP BY day, category
+ORDER BY day
+`
+
+type CostsDailyParams struct {
+	OrgID   pgtype.UUID
+	Since   pgtype.Timestamptz
+	Person  pgtype.UUID
+	Project pgtype.Text
+}
+
+type CostsDailyRow struct {
+	Day      pgtype.Date
+	Category string
+	Cost     int64
+}
+
+// Dashboard queries. A key's project is its prefix ("PROJ" in "PROJ-12");
+// unassigned usage has none, so a project filter leaves it out.
+func (q *Queries) CostsDaily(ctx context.Context, arg CostsDailyParams) ([]CostsDailyRow, error) {
+	rows, err := q.db.Query(ctx, costsDaily,
+		arg.OrgID,
+		arg.Since,
+		arg.Person,
+		arg.Project,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CostsDailyRow
+	for rows.Next() {
+		var i CostsDailyRow
+		if err := rows.Scan(&i.Day, &i.Category, &i.Cost); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const costsPeople = `-- name: CostsPeople :many
+SELECT DISTINCT u.id, u.name FROM usage_events e JOIN users u ON u.id = e.user_id
+WHERE e.org_id = $1
+ORDER BY u.name
+`
+
+type CostsPeopleRow struct {
+	ID   pgtype.UUID
+	Name string
+}
+
+func (q *Queries) CostsPeople(ctx context.Context, orgID pgtype.UUID) ([]CostsPeopleRow, error) {
+	rows, err := q.db.Query(ctx, costsPeople, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []CostsPeopleRow
+	for rows.Next() {
+		var i CostsPeopleRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const costsProjects = `-- name: CostsProjects :many
+SELECT DISTINCT p::text AS project FROM (
+    SELECT substring(work_item_key FROM '^([A-Za-z][A-Za-z0-9_]*)-[0-9]+$') AS p FROM usage_events WHERE org_id = $1
+) k
+WHERE p IS NOT NULL
+ORDER BY 1
+`
+
+func (q *Queries) CostsProjects(ctx context.Context, orgID pgtype.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, costsProjects, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var project string
+		if err := rows.Scan(&project); err != nil {
+			return nil, err
+		}
+		items = append(items, project)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteShares = `-- name: DeleteShares :exec
 DELETE FROM usage_shares WHERE org_id = $1 AND event_id = $2
 `
@@ -90,67 +259,6 @@ func (q *Queries) InsertShare(ctx context.Context, arg InsertShareParams) error 
 		arg.Cost,
 	)
 	return err
-}
-
-const orgWorkItems = `-- name: OrgWorkItems :many
-WITH ev AS (
-    SELECT e.work_item_key, e.occurred_at,
-           coalesce(e.output_cost, 0) + coalesce(e.web_search_cost, 0)
-             + coalesce((SELECT sum(s.cost) FROM usage_shares s WHERE s.org_id = e.org_id AND s.event_id = e.id), 0) AS cost
-    FROM usage_events e
-    WHERE e.org_id = $1
-), totals AS (
-    SELECT work_item_key, count(*)::bigint AS calls, sum(cost)::bigint AS cost, max(occurred_at)::timestamptz AS last_seen
-    FROM ev
-    GROUP BY work_item_key
-)
-SELECT t.work_item_key, t.calls, t.cost, t.last_seen,
-       coalesce(w.title, '')::text AS title, coalesce(w.status, '')::text AS status,
-       coalesce(w.parent_key, '')::text AS parent_key, coalesce(w.url, '')::text AS url
-FROM totals t
-LEFT JOIN work_items w ON w.org_id = $1 AND w.key = t.work_item_key
-ORDER BY t.last_seen DESC
-LIMIT 200
-`
-
-type OrgWorkItemsRow struct {
-	WorkItemKey string
-	Calls       int64
-	Cost        int64
-	LastSeen    pgtype.Timestamptz
-	Title       string
-	Status      string
-	ParentKey   string
-	Url         string
-}
-
-func (q *Queries) OrgWorkItems(ctx context.Context, orgID pgtype.UUID) ([]OrgWorkItemsRow, error) {
-	rows, err := q.db.Query(ctx, orgWorkItems, orgID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []OrgWorkItemsRow
-	for rows.Next() {
-		var i OrgWorkItemsRow
-		if err := rows.Scan(
-			&i.WorkItemKey,
-			&i.Calls,
-			&i.Cost,
-			&i.LastSeen,
-			&i.Title,
-			&i.Status,
-			&i.ParentKey,
-			&i.Url,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const pricesForModels = `-- name: PricesForModels :many

@@ -464,3 +464,53 @@ func (q *Queries) WorkItemsByKeys(ctx context.Context, arg WorkItemsByKeysParams
 	}
 	return items, nil
 }
+
+const workItemsWithAncestors = `-- name: WorkItemsWithAncestors :many
+WITH RECURSIVE up(key) AS (
+    SELECT unnest($2::text[])
+    UNION
+    SELECT w.parent_key FROM work_items w JOIN up ON w.key = up.key
+    WHERE w.org_id = $1 AND w.parent_key <> ''
+)
+SELECT i.key, i.title, i.status, i.parent_key, i.url FROM work_items i
+WHERE i.org_id = $1 AND i.key IN (SELECT up.key FROM up)
+`
+
+type WorkItemsWithAncestorsParams struct {
+	OrgID pgtype.UUID
+	Keys  []string
+}
+
+type WorkItemsWithAncestorsRow struct {
+	Key       string
+	Title     string
+	Status    string
+	ParentKey string
+	Url       string
+}
+
+func (q *Queries) WorkItemsWithAncestors(ctx context.Context, arg WorkItemsWithAncestorsParams) ([]WorkItemsWithAncestorsRow, error) {
+	rows, err := q.db.Query(ctx, workItemsWithAncestors, arg.OrgID, arg.Keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []WorkItemsWithAncestorsRow
+	for rows.Next() {
+		var i WorkItemsWithAncestorsRow
+		if err := rows.Scan(
+			&i.Key,
+			&i.Title,
+			&i.Status,
+			&i.ParentKey,
+			&i.Url,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

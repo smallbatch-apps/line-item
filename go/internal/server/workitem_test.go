@@ -13,7 +13,10 @@ import (
 	"github.com/smallbatch-apps/line-item/go/internal/db/dbq"
 )
 
-func TestWorkItemDetail(t *testing.T) {
+// trackedOrg is an ingested org whose ABC-1 usage sits in a Jira-style
+// hierarchy, ABC-0 > ABC-1 > ABC-2, with a browser session for its admin.
+func trackedOrg(t *testing.T) (fetch func(path string, out any) int, slug string) {
+	t.Helper()
 	pool, srv, _, slug := ingested(t)
 	ctx := context.Background()
 	var org, user pgtype.UUID
@@ -23,12 +26,12 @@ func TestWorkItemDetail(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	session := "test-session"
+	session := "test-session-" + slug
 	dbq.New(pool).CreateSession(ctx, dbq.CreateSessionParams{
 		TokenHash: apitoken.Hash(session), UserID: user, ExpiresAt: pgtype.Timestamptz{Time: time.Now().Add(time.Hour), Valid: true},
 	})
-	fetch := func(key string, out any) int {
-		req, _ := http.NewRequest("GET", srv+"/v1/orgs/"+slug+"/work-items/"+key, nil)
+	return func(path string, out any) int {
+		req, _ := http.NewRequest("GET", srv+"/v1/orgs/"+slug+path, nil)
 		req.AddCookie(&http.Cookie{Name: sessionCookie, Value: session})
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
@@ -37,7 +40,12 @@ func TestWorkItemDetail(t *testing.T) {
 		defer resp.Body.Close()
 		json.NewDecoder(resp.Body).Decode(out)
 		return resp.StatusCode
-	}
+	}, slug
+}
+
+func TestWorkItemDetail(t *testing.T) {
+	get, _ := trackedOrg(t)
+	fetch := func(key string, out any) int { return get("/work-items/"+key, out) }
 
 	type line struct {
 		Key        string `json:"key"`
@@ -80,5 +88,53 @@ func TestWorkItemDetail(t *testing.T) {
 	}
 	if code := fetch("NOPE-9", &struct{}{}); code != http.StatusNotFound {
 		t.Errorf("unknown key = %d, want 404", code)
+	}
+}
+
+func TestCostsDashboard(t *testing.T) {
+	get, _ := trackedOrg(t)
+	var all struct {
+		TotalPUSD int64 `json:"total_pusd"`
+		Daily     []struct {
+			CostPUSD int64 `json:"cost_pusd"`
+		} `json:"daily"`
+		Items []struct {
+			Key       string   `json:"key"`
+			ParentKey string   `json:"parent_key"`
+			OwnPUSD   int64    `json:"own_pusd"`
+			People    []string `json:"people"`
+		} `json:"items"`
+		People   []struct{ ID string } `json:"people"`
+		Projects []string              `json:"projects"`
+	}
+	if code := get("/costs?period=7d", &all); code != http.StatusOK {
+		t.Fatalf("costs = %d", code)
+	}
+	keys := map[string]int64{}
+	for _, it := range all.Items {
+		keys[it.Key] = it.OwnPUSD
+	}
+	// ABC-0 comes along as ABC-1's parent; ABC-2 has no cost and isn't above it.
+	if len(keys) != 2 || keys["ABC-1"] != all.TotalPUSD || keys["ABC-0"] != 0 || all.TotalPUSD == 0 {
+		t.Errorf("items = %+v, total %d", all.Items, all.TotalPUSD)
+	}
+	if len(all.People) != 1 || len(all.Projects) != 1 || all.Projects[0] != "ABC" {
+		t.Errorf("people %+v projects %+v", all.People, all.Projects)
+	}
+
+	var none struct {
+		TotalPUSD int64 `json:"total_pusd"`
+		Items     []any `json:"items"`
+	}
+	get("/costs?project=XYZ", &none)
+	if none.TotalPUSD != 0 || len(none.Items) != 0 {
+		t.Errorf("other project = %+v", none)
+	}
+	get("/costs?person=00000000-0000-0000-0000-000000000000", &none)
+	if none.TotalPUSD != 0 {
+		t.Errorf("other person = %+v", none)
+	}
+	if code := get("/costs?person=nope", &none); code != http.StatusBadRequest {
+		t.Errorf("bad person = %d", code)
 	}
 }
