@@ -48,6 +48,8 @@ type CheckoutRequest struct {
 
 type Provider interface {
 	Name() string
+	// Mode is "test" or "live": which of the provider's product sets is in use.
+	Mode() string
 	Checkout(ctx context.Context, req CheckoutRequest) (url string, err error)
 	ChangePlan(ctx context.Context, subscriptionID, productID string) error
 	Portal(ctx context.Context, customerID, returnURL string) (url string, err error)
@@ -148,9 +150,9 @@ func (s *Service) MemberFrozen(ctx context.Context, org, user pgtype.UUID) (bool
 // for an org that isn't paying yet.
 func (s *Service) ChoosePlan(ctx context.Context, org pgtype.UUID, plan, email, name, returnURL string) (string, error) {
 	q := dbq.New(s.db)
-	product, err := q.ProductForPlan(ctx, dbq.ProductForPlanParams{Provider: s.provider.Name(), Plan: plan})
+	product, err := q.ProductForPlan(ctx, dbq.ProductForPlanParams{Provider: s.provider.Name(), Mode: s.provider.Mode(), Plan: plan})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", fmt.Errorf("no %s product for plan %q", s.provider.Name(), plan)
+		return "", fmt.Errorf("no %s %s product for plan %q", s.provider.Name(), s.provider.Mode(), plan)
 	}
 	if err != nil {
 		return "", err
@@ -213,7 +215,7 @@ func (s *Service) Sync(ctx context.Context, subscriptionID string) error {
 		return nil
 	}
 	q := dbq.New(s.db)
-	plan, err := q.PlanForProduct(ctx, dbq.PlanForProductParams{Provider: s.provider.Name(), ProductID: sub.ProductID})
+	plan, err := q.PlanForProduct(ctx, dbq.PlanForProductParams{Provider: s.provider.Name(), Mode: s.provider.Mode(), ProductID: sub.ProductID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		slog.Warn("billing: subscription is for an unknown product", "subscription", sub.ID, "product", sub.ProductID)
 		return nil

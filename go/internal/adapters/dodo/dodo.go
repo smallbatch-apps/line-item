@@ -19,6 +19,7 @@ import (
 
 type Client struct {
 	base    string
+	live    bool
 	apiKey  string
 	webhook *standardwebhooks.Webhook
 	http    *http.Client
@@ -33,10 +34,17 @@ func New(apiKey, webhookKey string, live bool) (*Client, error) {
 	if live {
 		base = "https://live.dodopayments.com/"
 	}
-	return &Client{base: base, apiKey: apiKey, webhook: wh, http: &http.Client{Timeout: 30 * time.Second}}, nil
+	return &Client{base: base, live: live, apiKey: apiKey, webhook: wh, http: &http.Client{Timeout: 30 * time.Second}}, nil
 }
 
 func (c *Client) Name() string { return "dodo" }
+
+func (c *Client) Mode() string {
+	if c.live {
+		return "live"
+	}
+	return "test"
+}
 
 func (c *Client) Checkout(ctx context.Context, req billing.CheckoutRequest) (string, error) {
 	customer := map[string]string{"email": req.Email, "name": req.Name}

@@ -86,16 +86,17 @@ func (q *Queries) OrgBilling(ctx context.Context, orgID pgtype.UUID) (OrgBilling
 }
 
 const planForProduct = `-- name: PlanForProduct :one
-SELECT plan FROM provider_products WHERE provider = $1 AND product_id = $2
+SELECT plan FROM provider_products WHERE provider = $1 AND mode = $2 AND product_id = $3
 `
 
 type PlanForProductParams struct {
 	Provider  string
+	Mode      string
 	ProductID string
 }
 
 func (q *Queries) PlanForProduct(ctx context.Context, arg PlanForProductParams) (string, error) {
-	row := q.db.QueryRow(ctx, planForProduct, arg.Provider, arg.ProductID)
+	row := q.db.QueryRow(ctx, planForProduct, arg.Provider, arg.Mode, arg.ProductID)
 	var plan string
 	err := row.Scan(&plan)
 	return plan, err
@@ -131,16 +132,17 @@ func (q *Queries) Plans(ctx context.Context) ([]Plan, error) {
 }
 
 const productForPlan = `-- name: ProductForPlan :one
-SELECT product_id FROM provider_products WHERE provider = $1 AND plan = $2
+SELECT product_id FROM provider_products WHERE provider = $1 AND mode = $2 AND plan = $3
 `
 
 type ProductForPlanParams struct {
 	Provider string
+	Mode     string
 	Plan     string
 }
 
 func (q *Queries) ProductForPlan(ctx context.Context, arg ProductForPlanParams) (string, error) {
-	row := q.db.QueryRow(ctx, productForPlan, arg.Provider, arg.Plan)
+	row := q.db.QueryRow(ctx, productForPlan, arg.Provider, arg.Mode, arg.Plan)
 	var product_id string
 	err := row.Scan(&product_id)
 	return product_id, err
