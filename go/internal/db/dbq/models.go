@@ -78,6 +78,7 @@ type ProviderProduct struct {
 	Provider  string
 	Plan      string
 	ProductID string
+	Mode      string
 }
 
 type Session struct {

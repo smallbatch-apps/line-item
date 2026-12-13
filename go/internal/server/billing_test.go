@@ -23,6 +23,7 @@ import (
 type fakeProvider struct{ sub billing.Subscription }
 
 func (f *fakeProvider) Name() string { return "fake" }
+func (f *fakeProvider) Mode() string { return "test" }
 func (f *fakeProvider) Checkout(context.Context, billing.CheckoutRequest) (string, error) {
 	return "https://pay.test/checkout", nil
 }

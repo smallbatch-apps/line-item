@@ -18,10 +18,10 @@ WHERE me.org_id = $1 AND me.user_id = $2 AND m.org_id = me.org_id
 SELECT * FROM plans ORDER BY price_cents;
 
 -- name: ProductForPlan :one
-SELECT product_id FROM provider_products WHERE provider = $1 AND plan = $2;
+SELECT product_id FROM provider_products WHERE provider = $1 AND mode = $2 AND plan = $3;
 
 -- name: PlanForProduct :one
-SELECT plan FROM provider_products WHERE provider = $1 AND product_id = $2;
+SELECT plan FROM provider_products WHERE provider = $1 AND mode = $2 AND product_id = $3;
 
 -- name: SetSubscription :exec
 UPDATE subscriptions
