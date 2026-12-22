@@ -52,10 +52,11 @@ func (c *Client) Checkout(ctx context.Context, req billing.CheckoutRequest) (str
 		customer = map[string]string{"customer_id": req.CustomerID}
 	}
 	body := map[string]any{
-		"product_cart": []map[string]any{{"product_id": req.ProductID, "quantity": 1}},
-		"customer":     customer,
-		"return_url":   req.ReturnURL,
-		"metadata":     map[string]string{"org_id": req.OrgID},
+		"product_cart":  []map[string]any{{"product_id": req.ProductID, "quantity": 1}},
+		"customer":      customer,
+		"return_url":    req.ReturnURL,
+		"metadata":      map[string]string{"org_id": req.OrgID},
+		"feature_flags": map[string]bool{"allow_discount_code": true},
 	}
 	var res struct {
 		CheckoutURL string `json:"checkout_url"`
